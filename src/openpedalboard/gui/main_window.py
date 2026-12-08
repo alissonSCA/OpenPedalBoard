@@ -260,13 +260,17 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Não foi possível importar", f"{Path(path).name}\n\n{exc}")
             return
         if getattr(pedal, "engine", None):
-            self.statusBar().showMessage(f"{pedal.name}: motor {pedal.engine}", 8000)
+            msg = f"{pedal.name}: motor {pedal.engine}"
+            amp_only = (getattr(pedal, "metadata", {}) or {}).get("gear_type") == "amp"
+            if amp_only and not any(p.category == "cab" for p in self.chain):
+                msg += ". Captura só do amplificador: adicione um Cab IR depois dele"
+            self.statusBar().showMessage(msg, 15000)
         if self.engine.running and getattr(pedal, "model_sample_rate", None):
             if pedal.model_sample_rate != self.engine.settings.sample_rate:
                 self.statusBar().showMessage(
                     f"Atenção: modelo treinado em {pedal.model_sample_rate:.0f} Hz", 8000
                 )
-        self.chain.add(pedal)
+        self.chain.add(pedal, self.chain.suggested_index(pedal))
         self._mark_dirty()
 
     def load_profile(self, name: str) -> None:
