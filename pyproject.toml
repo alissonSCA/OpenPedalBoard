@@ -40,6 +40,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "openpedalboard.presets" = ["fabrica/*.opb.json"]
+openpedalboard = ["gui/icons/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

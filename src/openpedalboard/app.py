@@ -90,6 +90,19 @@ def _tune(path: str | None) -> int:
     return 0
 
 
+def _desktop(install: bool) -> int:
+    from openpedalboard import branding
+
+    if install:
+        for path in branding.install_desktop():
+            print("instalado:", path)
+        print("Pronto: procure \"OpenPedalBoard\" no menu de aplicativos.")
+    else:
+        for path in branding.uninstall_desktop():
+            print("removido:", path)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="openpedalboard", description="Pedalboard virtual")
     parser.add_argument("--list-devices", action="store_true", help="lista dispositivos e sai")
@@ -106,6 +119,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="cadeia de instrumento para --render quando não há --preset")
     parser.add_argument("--tune", nargs="?", const="", metavar="ARQUIVO.wav",
                         help="testa o afinador num arquivo (ou no riff sintetizado) e sai")
+    parser.add_argument("--install-desktop", action="store_true",
+                        help="Linux: adiciona o OpenPedalBoard ao menu de aplicativos e sai")
+    parser.add_argument("--uninstall-desktop", action="store_true",
+                        help="Linux: remove o atalho do menu de aplicativos e sai")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
@@ -118,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
         from openpedalboard.diagnostics import run_checks
 
         return run_checks()
+    if args.install_desktop or args.uninstall_desktop:
+        return _desktop(args.install_desktop)
     if args.render:
         return _render(args)
     if args.tune is not None:
@@ -126,12 +145,16 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
     import openpedalboard.pedals  # noqa: F401  registra pedais e loaders
+    from openpedalboard import branding
     from openpedalboard.core import preset
+    from openpedalboard.gui.icon import app_icon
     from openpedalboard.gui.main_window import MainWindow
     from openpedalboard.gui.style import APP_STYLESHEET
 
     app = QApplication(sys.argv[:1])
     app.setApplicationName("OpenPedalBoard")
+    app.setDesktopFileName(branding.APP_ID)  # Wayland: associa a janela ao .desktop
+    app.setWindowIcon(app_icon())  # janela, barra de tarefas e "Sobre"
     app.setStyle("Fusion")
     app.setStyleSheet(APP_STYLESHEET)
     window = MainWindow()

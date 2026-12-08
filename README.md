@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo-horizontal.png" alt="OpenPedalBoard" width="460">
+</p>
+
 # OpenPedalBoard
 
 Pedalboard virtual **open source** e **multiplataforma** (foco em Linux) escrito em Python.
@@ -62,6 +66,14 @@ pip install -e .            # app básico
 ```
 
 Fedora: `sudo dnf install portaudio`. Arch: `sudo pacman -S portaudio`.
+
+Para ter o OpenPedalBoard no menu de aplicativos (com ícone), rode uma vez com o
+virtualenv ativado:
+
+```bash
+openpedalboard --install-desktop     # instala em ~/.local/share (sem sudo)
+openpedalboard --uninstall-desktop   # remove
+```
 
 ### Windows / macOS
 
@@ -306,3 +318,6 @@ pytest
 
 [GPL-3.0-or-later](LICENSE). O projeto usa o Spotify pedalboard (GPLv3), PySide6 (LGPLv3)
 e sounddevice/PortAudio (MIT).
+
+A logo e as variações (ícone, horizontal, monocromáticas, fundo escuro e vermelho) estão
+em [`docs/brand/`](docs/brand/).
