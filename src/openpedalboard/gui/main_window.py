@@ -1,0 +1,406 @@
+"""Janela principal."""
+
+from __future__ import annotations
+
+import logging
+import math
+from pathlib import Path
+
+from PySide6.QtCore import QSettings, Qt, QTimer
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import (
+    QComboBox,
+    QFileDialog,
+    QLabel,
+    QMainWindow,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
+
+from openpedalboard import __version__
+from openpedalboard.audio.engine import AudioEngine, AudioSettings
+from openpedalboard.core import preset
+from openpedalboard.core.chain import PedalChain
+from openpedalboard.core.profiles import PROFILES, apply_profile
+from openpedalboard.core.registry import CATEGORY_LABELS, registry
+from openpedalboard.gui.board_widget import BoardWidget
+from openpedalboard.gui.device_dialog import DeviceDialog
+from openpedalboard.gui.knob import Knob
+from openpedalboard.gui.library_panel import LibraryPanel
+
+log = logging.getLogger(__name__)
+
+
+def _db_to_gain(db: float) -> float:
+    return 10 ** (db / 20)
+
+
+def _peak_to_meter(peak: float) -> int:
+    """Pico linear -> 0..100 numa escala de -60 a 0 dBFS."""
+    if peak <= 1e-6:
+        return 0
+    return int(max(0.0, min(100.0, (20 * math.log10(peak) + 60) / 60 * 100)))
+
+
+class LabeledKnob(QWidget):
+    def __init__(self, label: str, value: float, parent=None):
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        self.knob = Knob(value, value, size=34)
+        layout.addWidget(self.knob, alignment=Qt.AlignmentFlag.AlignHCenter)
+        text = QLabel(label)
+        text.setStyleSheet("font-size: 7pt; color: #9aa0a6;")
+        text.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(text)
+
+
+class MainWindow(QMainWindow):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("OpenPedalBoard")
+        self.resize(1200, 560)
+        self.qsettings = QSettings("OpenPedalBoard", "OpenPedalBoard")
+        self.preset_path: Path | None = None
+        self.dirty = False
+
+        self.chain = PedalChain()
+        self.engine = AudioEngine(self.chain, self._load_audio_settings())
+
+        self.board = BoardWidget(self.chain)
+        self.board.canvas.chainEdited.connect(self._mark_dirty)
+        self.library = LibraryPanel()
+        self.library.addRequested.connect(self.add_pedal)
+        self.library.importFileRequested.connect(self.import_file)
+        self.library.importBundleRequested.connect(self.import_bundle)
+
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.addWidget(self.library)
+        splitter.addWidget(self.board)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([230, 970])
+        self.setCentralWidget(splitter)
+
+        self._build_menus()
+        self._build_toolbar()
+        self._build_statusbar()
+
+        self.meter_timer = QTimer(self)
+        self.meter_timer.timeout.connect(self._refresh_meters)
+        self.meter_timer.start(33)
+
+        apply_profile(self.chain, "Guitarra")
+        self.dirty = False
+
+    # ------------------------------------------------------------ Menus
+    def _build_menus(self) -> None:
+        bar = self.menuBar()
+
+        m_file = bar.addMenu("&Arquivo")
+        self._action(m_file, "&Novo board", self.new_board, QKeySequence.StandardKey.New)
+        self._action(m_file, "&Abrir preset…", self.open_preset, QKeySequence.StandardKey.Open)
+        self._action(m_file, "&Salvar preset", self.save_preset, QKeySequence.StandardKey.Save)
+        self._action(m_file, "Salvar preset &como…", self.save_preset_as,
+                     QKeySequence.StandardKey.SaveAs)
+        m_file.addSeparator()
+        self._action(m_file, "Sai&r", self.close, QKeySequence.StandardKey.Quit)
+
+        m_audio = bar.addMenu("Á&udio")
+        self._action(m_audio, "&Entrada e saída…", self.configure_audio, "Ctrl+,")
+        self.power_action = self._action(m_audio, "&Ligar áudio", self.toggle_audio, "F5")
+        self.power_action.setCheckable(True)
+
+        m_pedals = bar.addMenu("&Pedais")
+        submenus = {}
+        for cls in registry.builtin_types():
+            if cls.category not in submenus:
+                submenus[cls.category] = m_pedals.addMenu(
+                    CATEGORY_LABELS.get(cls.category, cls.category)
+                )
+            self._action(submenus[cls.category], cls.display_name,
+                         lambda _=False, t=cls.type_id: self.add_pedal(t))
+        m_pedals.addSeparator()
+        self._action(m_pedals, "Importar modelo NAM / IR…", self.import_file, "Ctrl+I")
+        self._action(m_pedals, "Importar plugin VST3…", self.import_bundle)
+        m_profiles = m_pedals.addMenu("Carregar cadeia de instrumento")
+        for name in PROFILES:
+            self._action(m_profiles, name, lambda _=False, n=name: self.load_profile(n))
+
+        m_help = bar.addMenu("A&juda")
+        self._action(m_help, "&Sobre", self.about)
+
+    def _action(self, menu, text, slot, shortcut=None) -> QAction:
+        action = QAction(text, self)
+        if shortcut is not None:
+            action.setShortcut(QKeySequence(shortcut))
+        action.triggered.connect(slot)
+        menu.addAction(action)
+        return action
+
+    def _build_toolbar(self) -> None:
+        tb = self.addToolBar("Principal")
+        tb.setMovable(False)
+
+        self.power_button = QPushButton("⏻  Áudio desligado")
+        self.power_button.setCheckable(True)
+        self.power_button.clicked.connect(self.toggle_audio)
+        tb.addWidget(self.power_button)
+
+        tb.addWidget(QLabel("  Instrumento: "))
+        self.profile_combo = QComboBox()
+        self.profile_combo.addItems(list(PROFILES))
+        self.profile_combo.textActivated.connect(self.load_profile)
+        tb.addWidget(self.profile_combo)
+        tb.addSeparator()
+
+        self.in_meter = self._meter("IN")
+        tb.addWidget(self.in_meter)
+        self.in_knob = LabeledKnob("Ganho", 0.5)
+        self.in_knob.knob.valueChanged.connect(
+            lambda v: setattr(self.engine, "input_gain", _db_to_gain((v - 0.5) * 48))
+        )
+        tb.addWidget(self.in_knob)
+        self.out_knob = LabeledKnob("Master", 0.75)
+        self.out_knob.knob.valueChanged.connect(
+            lambda v: setattr(self.engine, "master_gain", _db_to_gain((v - 0.75) * 80))
+        )
+        tb.addWidget(self.out_knob)
+        self.out_meter = self._meter("OUT")
+        tb.addWidget(self.out_meter)
+
+    @staticmethod
+    def _meter(name: str) -> QProgressBar:
+        bar = QProgressBar()
+        bar.setRange(0, 100)
+        bar.setTextVisible(True)
+        bar.setFormat(name)
+        bar.setFixedSize(120, 14)
+        return bar
+
+    def _build_statusbar(self) -> None:
+        self.status_label = QLabel()
+        self.statusBar().addPermanentWidget(self.status_label)
+        self._update_status()
+
+    # ------------------------------------------------------------ Pedais
+    def add_pedal(self, type_id: str) -> None:
+        self.chain.add(registry.create(type_id))
+        self._mark_dirty()
+
+    def import_file(self) -> None:
+        loaders = [l for l in registry.loaders() if not l.is_bundle]
+        all_ext = " ".join(f"*{e}" for l in loaders for e in l.extensions)
+        filters = ";;".join([f"Todos suportados ({all_ext})"] + [l.file_filter() for l in loaders])
+        start = self.qsettings.value("last_import_dir", str(Path.home()))
+        path, _ = QFileDialog.getOpenFileName(self, "Importar modelo ou IR", start, filters)
+        if path:
+            self.qsettings.setValue("last_import_dir", str(Path(path).parent))
+            self._load_external(path)
+
+    def import_bundle(self) -> None:
+        start = self.qsettings.value("last_vst_dir", str(Path.home() / ".vst3"))
+        path = QFileDialog.getExistingDirectory(
+            self, "Selecione a pasta .vst3 do plugin", start
+        )
+        if not path:  # Windows: .vst3 pode ser um arquivo
+            path, _ = QFileDialog.getOpenFileName(self, "Plugin VST3", start, "VST3 (*.vst3)")
+        if path:
+            self.qsettings.setValue("last_vst_dir", str(Path(path).parent))
+            self._load_external(path)
+
+    def _load_external(self, path: str) -> None:
+        try:
+            pedal = registry.load_file(path)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Não foi possível importar", f"{Path(path).name}\n\n{exc}")
+            return
+        if self.engine.running and getattr(pedal, "model_sample_rate", None):
+            if pedal.model_sample_rate != self.engine.settings.sample_rate:
+                self.statusBar().showMessage(
+                    f"Atenção: modelo treinado em {pedal.model_sample_rate:.0f} Hz", 8000
+                )
+        self.chain.add(pedal)
+        self._mark_dirty()
+
+    def load_profile(self, name: str) -> None:
+        if not self._confirm_discard():
+            return
+        apply_profile(self.chain, name)
+        self.preset_path = None
+        self.dirty = False
+        self._update_title()
+
+    # ------------------------------------------------------------ Presets
+    def new_board(self) -> None:
+        if self._confirm_discard():
+            self.chain.clear()
+            self.preset_path = None
+            self.dirty = False
+            self._update_title()
+
+    def open_preset(self) -> None:
+        if not self._confirm_discard():
+            return
+        start = self.qsettings.value("last_preset_dir", str(Path.home()))
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Abrir preset", start,
+            f"Preset OpenPedalBoard (*{preset.PRESET_EXTENSION} *.json)",
+        )
+        if not path:
+            return
+        try:
+            warnings = preset.load_preset(self.chain, path)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Erro ao abrir preset", str(exc))
+            return
+        if warnings:
+            QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
+        self.preset_path = Path(path)
+        self.qsettings.setValue("last_preset_dir", str(self.preset_path.parent))
+        self.dirty = False
+        self._update_title()
+
+    def save_preset(self) -> bool:
+        if self.preset_path is None:
+            return self.save_preset_as()
+        preset.save_preset(self.chain, self.preset_path)
+        self.dirty = False
+        self._update_title()
+        return True
+
+    def save_preset_as(self) -> bool:
+        start = self.qsettings.value("last_preset_dir", str(Path.home()))
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Salvar preset", start, f"Preset OpenPedalBoard (*{preset.PRESET_EXTENSION})"
+        )
+        if not path:
+            return False
+        if not path.endswith(preset.PRESET_EXTENSION):
+            path += preset.PRESET_EXTENSION
+        self.preset_path = Path(path)
+        self.qsettings.setValue("last_preset_dir", str(self.preset_path.parent))
+        return self.save_preset()
+
+    def _confirm_discard(self) -> bool:
+        if not self.dirty:
+            return True
+        answer = QMessageBox.question(
+            self, "Alterações não salvas", "Descartar as alterações do board atual?",
+            QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
+        )
+        return answer == QMessageBox.StandardButton.Discard
+
+    def _mark_dirty(self) -> None:
+        self.dirty = True
+        self._update_title()
+
+    def _update_title(self) -> None:
+        name = self.preset_path.name if self.preset_path else "sem título"
+        self.setWindowTitle(f"OpenPedalBoard — {name}{' *' if self.dirty else ''}")
+
+    # ------------------------------------------------------------ Áudio
+    def _load_audio_settings(self) -> AudioSettings:
+        s = AudioSettings()
+        q = self.qsettings
+        for key, cast in (("input_device", int), ("output_device", int), ("input_channel", int),
+                          ("sample_rate", int), ("block_size", int)):
+            value = q.value(f"audio/{key}")
+            if value not in (None, "", "None"):
+                setattr(s, key, cast(value))
+        s.stereo_input = q.value("audio/stereo_input", False, type=bool)
+        return s
+
+    def _save_audio_settings(self) -> None:
+        s = self.engine.settings
+        for key in ("input_device", "output_device", "input_channel", "sample_rate",
+                    "block_size", "stereo_input"):
+            self.qsettings.setValue(f"audio/{key}", getattr(s, key))
+
+    def configure_audio(self) -> None:
+        try:
+            dialog = DeviceDialog(self.engine.settings, self)
+        except Exception as exc:  # noqa: BLE001 - ex.: PortAudio ausente
+            QMessageBox.critical(self, "Áudio indisponível", str(exc))
+            return
+        if dialog.exec():
+            was_running = self.engine.running
+            self.engine.settings = dialog.result_settings()
+            self._save_audio_settings()
+            if was_running:
+                self.start_audio()
+
+    def toggle_audio(self) -> None:
+        if self.engine.running:
+            self.stop_audio()
+        else:
+            self.start_audio()
+
+    def start_audio(self) -> None:
+        try:
+            from openpedalboard.audio import devices
+
+            out = next((d for d in devices.list_devices()
+                        if d.index == self.engine.settings.output_device), None)
+            if out is not None:
+                self.engine.settings.output_channels = max(1, min(2, out.max_output_channels))
+            self.engine.start()
+        except Exception as exc:  # noqa: BLE001
+            self.engine.stop()
+            QMessageBox.critical(
+                self, "Erro ao iniciar áudio",
+                f"{exc}\n\nVerifique os dispositivos em Áudio → Entrada e saída.",
+            )
+        self._sync_power()
+
+    def stop_audio(self) -> None:
+        self.engine.stop()
+        self._sync_power()
+
+    def _sync_power(self) -> None:
+        on = self.engine.running
+        self.power_button.setChecked(on)
+        self.power_action.setChecked(on)
+        self.power_button.setText("⏻  Áudio ligado" if on else "⏻  Áudio desligado")
+        self.power_button.setStyleSheet("background: #2e7d32;" if on else "")
+        self._update_status()
+
+    def _refresh_meters(self) -> None:
+        self.in_meter.setValue(_peak_to_meter(self.engine.input_peak))
+        self.out_meter.setValue(_peak_to_meter(self.engine.output_peak))
+        if not self.engine.running:
+            self.engine.input_peak *= 0.8
+            self.engine.output_peak *= 0.8
+        if self.engine.running:
+            self._update_status()
+
+    def _update_status(self) -> None:
+        e = self.engine
+        if e.running:
+            s = e.settings
+            text = (f"{s.sample_rate} Hz · buffer {s.block_size} · latência ≈ "
+                    f"{e.latency_ms:.1f} ms · CPU {e.cpu_load * 100:.0f}% · xruns {e.xruns}")
+            if e.last_error:
+                text += f" · erro: {e.last_error}"
+        else:
+            text = "Áudio desligado — escolha os dispositivos em Áudio → Entrada e saída"
+        self.status_label.setText(text)
+
+    # ------------------------------------------------------------ Outros
+    def about(self) -> None:
+        QMessageBox.about(
+            self, "Sobre o OpenPedalBoard",
+            f"<b>OpenPedalBoard {__version__}</b><br>Pedalboard virtual open source (GPL-3.0)."
+            "<br><br>Efeitos: Spotify pedalboard · Modelos: Neural Amp Modeler · GUI: Qt/PySide6",
+        )
+
+    def closeEvent(self, event):
+        if not self._confirm_discard():
+            event.ignore()
+            return
+        self.engine.stop()
+        event.accept()
