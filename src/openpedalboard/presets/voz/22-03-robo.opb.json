@@ -1,0 +1,80 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Voz: engraçados – Robô",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 90.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -50.0,
+        "release_ms": 150.0
+      },
+      "state": {}
+    },
+    {
+      "type": "ring_mod",
+      "name": "Ring Mod",
+      "enabled": true,
+      "params": {
+        "freq_hz": 55.0,
+        "mix": 1
+      },
+      "state": {}
+    },
+    {
+      "type": "phaser",
+      "name": "Phaser",
+      "enabled": true,
+      "params": {
+        "rate_hz": 1.2,
+        "depth": 0.4,
+        "feedback": 0.85,
+        "mix": 0.5
+      },
+      "state": {}
+    },
+    {
+      "type": "bitcrusher",
+      "name": "Bitcrusher",
+      "enabled": true,
+      "params": {
+        "bits": 10.0,
+        "downsample": 2.0,
+        "mix": 1
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Volume",
+      "enabled": true,
+      "params": {
+        "gain_db": -2.0
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Voz: engraçados",
+  "description": "Ring mod em 55 Hz + phaser ressonante (metálico) + bits a menos."
+}

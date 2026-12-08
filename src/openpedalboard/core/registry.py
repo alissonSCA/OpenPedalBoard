@@ -24,6 +24,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "eq": "Equalização / Filtros",
     "modulation": "Modulação",
     "time": "Delay / Reverb",
+    "fx": "Especiais (voz / lo-fi)",
     "utility": "Utilitários",
     "plugin": "Plugins externos",
 }

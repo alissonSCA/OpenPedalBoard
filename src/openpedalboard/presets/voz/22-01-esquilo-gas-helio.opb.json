@@ -1,0 +1,70 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Voz: engraçados – Esquilo (gás hélio)",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 90.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -50.0,
+        "release_ms": 150.0
+      },
+      "state": {}
+    },
+    {
+      "type": "pitch_shifter",
+      "name": "Pitch Shifter",
+      "enabled": true,
+      "params": {
+        "semitones": 9.0,
+        "window_ms": 25.0,
+        "mix": 1
+      },
+      "state": {}
+    },
+    {
+      "type": "eq3",
+      "name": "EQ 3 Bandas",
+      "enabled": true,
+      "params": {
+        "low_db": -2.0,
+        "mid_db": 0.0,
+        "mid_hz": 800.0,
+        "high_db": 2.0
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Volume",
+      "enabled": true,
+      "params": {
+        "gain_db": -5.0
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Voz: engraçados",
+  "description": "Voz aguda de desenho animado (+9 semitons)."
+}
