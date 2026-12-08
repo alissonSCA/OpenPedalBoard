@@ -4,80 +4,84 @@
 
 # OpenPedalBoard
 
-Pedalboard virtual **open source** e **multiplataforma** (foco em Linux) escrito em Python.
-Ligue a guitarra na interface de áudio, monte sua cadeia arrastando pedais e toque.
-Também serve para **baixo, violão, voz e teclado**.
+An **open source**, **cross-platform** (Linux first) virtual pedalboard written in Python.
+Plug your guitar into your audio interface, build your chain by dragging pedals around, and play.
+It also works for **bass, acoustic guitar, voice and keys**.
 
-![Tela principal](docs/screenshot.png)
+![Main window](docs/screenshot.png)
 
-> Status: esqueleto funcional (v0.1). A estrutura está pronta para crescer; veja o
+> Status: working skeleton (v0.1). The structure is ready to grow; see the
 > [roadmap](#roadmap).
+>
+> The user interface is currently in Brazilian Portuguese. Menu and button names below are
+> shown as they appear in the app, with a translation in parentheses.
 
-## Recursos
+## Features
 
-- **Pedalboard visual**: pedais com knobs, LED e footswitch, ligados por cabos.
-  Arraste para reordenar, arraste da biblioteca (ou dê duplo clique) para adicionar,
-  clique com o botão direito para remover ou restaurar padrões.
-- **Menu de áudio** (`Áudio → Entrada e saída…`): sistema de áudio (JACK, ALSA,
-  PulseAudio, WASAPI, ASIO, Core Audio), dispositivo de entrada e saída, canal do
-  instrumento, entrada estéreo, taxa de amostragem e tamanho do buffer.
-- **Pedais embutidos** (via [Spotify pedalboard](https://github.com/spotify/pedalboard)):
-  Noise Gate, Compressor, Limiter, Clean Boost, Overdrive, Fuzz, EQ 3 bandas, Low Cut,
-  Chorus, Phaser, Tremolo, Delay e Reverb.
-- **Importação de pedais e plugins abertos**:
-  - **NAM** (`.nam`) — modelos do [Neural Amp Modeler](https://www.neuralampmodeler.com/)
-    para amplificadores e drives, rodando no motor nativo em C++ do plugin
+- **Visual pedalboard**: pedals with knobs, LED and footswitch, connected by cables.
+  Drag to reorder, drag from the library (or double-click) to add, right-click to
+  remove or restore defaults.
+- **Audio menu** (`Áudio → Entrada e saída…`, *Audio → Input and output*): audio system
+  (JACK, ALSA, PulseAudio, WASAPI, ASIO, Core Audio), input and output device, instrument
+  channel, stereo input, sample rate and buffer size.
+- **Built-in pedals** (via [Spotify pedalboard](https://github.com/spotify/pedalboard)):
+  Noise Gate, Compressor, Limiter, Clean Boost, Overdrive, Fuzz, 3-band EQ, Low Cut,
+  Chorus, Phaser, Tremolo, Delay and Reverb.
+- **Import open pedals and plugins**:
+  - **NAM** (`.nam`): [Neural Amp Modeler](https://www.neuralampmodeler.com/) models
+    for amps and drives, running on the native C++ engine of the
     [neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2)
-    (veja abaixo).
-  - **IR de gabinete** (`.wav`, `.flac`, `.aiff`) — convolução com low/high cut.
-  - **VST3** — qualquer plugin VST3 de efeito, com knobs automáticos e editor nativo.
-  - **LV2** — plugins instalados no sistema (Linux), com busca e knobs automáticos
+    plugin (see below).
+  - **Cabinet IR** (`.wav`, `.flac`, `.aiff`): convolution with low/high cut.
+  - **VST3**: any VST3 effect plugin, with automatic knobs and the native editor.
+  - **LV2**: plugins installed on the system (Linux), with search and automatic knobs
     (via `lilv`).
-- **Cadeias prontas por instrumento**: Guitarra, Baixo, Violão, Voz e Teclado.
-- **Presets** em JSON (`.opb.json`), incluindo caminho dos arquivos NAM/IR/VST3 e o
-  estado interno dos plugins VST3.
-- **Presets de fábrica** (menu **Presets**): 24 boards inspirados em estilos de
-  artistas (Guns N' Roses, Coldplay, Oasis, Red Hot Chili Peppers, Metallica,
-  Nightwish, Nirvana e Pop rock), cada um com *Clean*, *Drive base* e *Drive solo*.
-  Usam só pedais embutidos, então funcionam sem nenhum arquivo extra. Veja
-  [Presets de fábrica](#presets-de-fábrica).
-- **Efeitos de voz** (menu **Presets → Voz: úteis / Voz: engraçados**): podcast,
-  reunião limpa, telefone, megafone… e esquilo, monstro, robô, alienígena, demônio e
-  outros. Feitos para usar ao vivo, inclusive em chamadas de vídeo. Veja
-  [Efeitos de voz](#efeitos-de-voz).
-- **Afinador cromático** (`Ctrl+T` ou botão **♪ Afinador**): nota, agulha em cents e
-  LEDs, referência A4 ajustável (415–466 Hz). Como um pedal afinador, silencia a saída
-  enquanto você afina (opção *Mudo ao afinar*). Detecta de B0 (baixo de 5 cordas) a
-  ~1,5 kHz, então serve para guitarra, baixo, violão, voz e teclado.
-  Para testar sem guitarra: `openpedalboard --tune` (ou `--tune arquivo.wav`).
-- Medidores de entrada/saída, ganho de entrada, volume master, latência, uso de CPU e xruns.
+- **Ready-made chains per instrument**: Guitarra (guitar), Baixo (bass), Violão
+  (acoustic guitar), Voz (voice) and Teclado (keys).
+- **Presets** in JSON (`.opb.json`), including the paths of NAM/IR/VST3 files and the
+  internal state of VST3 plugins.
+- **Factory presets** (**Presets** menu): 24 boards inspired by artists' styles
+  (Guns N' Roses, Coldplay, Oasis, Red Hot Chili Peppers, Metallica, Nightwish,
+  Nirvana and Pop rock), each with *Clean*, *Drive base* and *Drive solo*.
+  They only use built-in pedals, so they work without any extra files. See
+  [Factory presets](#factory-presets).
+- **Voice effects** (**Presets → Voz: úteis / Voz: engraçados**, *useful / funny voice*):
+  podcast, clean meeting, telephone, megaphone… plus chipmunk, monster, robot, alien,
+  demon and more. Made for live use, including video calls. See
+  [Voice effects](#voice-effects).
+- **Chromatic tuner** (`Ctrl+T` or the **♪ Afinador** button): note, needle in cents and
+  LEDs, adjustable A4 reference (415–466 Hz). Like a tuner pedal, it mutes the output
+  while you tune (*Mudo ao afinar* option). Detects from B0 (5-string bass) up to
+  ~1.5 kHz, so it works for guitar, bass, acoustic guitar, voice and keys.
+  To try it without a guitar: `openpedalboard --tune` (or `--tune file.wav`).
+- Input/output meters, input gain, master volume, latency, CPU usage and xruns.
 
-## Instalação
+## Installation
 
-Requer Python 3.10+.
+Requires Python 3.10+.
 
 ### Linux (Debian/Ubuntu/Mint)
 
 ```bash
 sudo apt install python3-venv libportaudio2 libegl1
-sudo apt install python3-lilv liblilv-dev   # opcional: plugins LV2
+sudo apt install python3-lilv liblilv-dev   # optional: LV2 plugins
 git clone https://github.com/alissonSCA/OpenPedalBoard.git
 cd OpenPedalBoard
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e .            # app básico
-# opcional: modelos NAM com o motor nativo (C++), veja "Modelos NAM e IRs"
+pip install -e .            # basic app
+# optional: NAM models with the native (C++) engine, see "NAM models and IRs"
 ```
 
 Fedora: `sudo dnf install portaudio`. Arch: `sudo pacman -S portaudio`.
 
-Ao abrir a interface pela primeira vez, o OpenPedalBoard se adiciona ao menu de
-aplicativos (atalho e ícone em `~/.local/share`, sem sudo). No Wayland isso é o que faz a
-dock mostrar a logo em vez de um ícone genérico. Também dá para fazer à mão:
+The first time you open the GUI, OpenPedalBoard adds itself to the applications menu
+(launcher and icon in `~/.local/share`, no sudo). On Wayland this is what makes the dock
+show the logo instead of a generic icon. You can also do it by hand:
 
 ```bash
-openpedalboard --install-desktop     # instala/atualiza o atalho
-openpedalboard --uninstall-desktop   # remove (use OPENPEDALBOARD_NO_DESKTOP=1 para não recriar)
+openpedalboard --install-desktop     # install/update the launcher
+openpedalboard --uninstall-desktop   # remove it (set OPENPEDALBOARD_NO_DESKTOP=1 to keep it from coming back)
 ```
 
 ### Windows / macOS
@@ -88,155 +92,156 @@ python -m venv .venv
 pip install -e .
 ```
 
-No Windows, para baixa latência use uma interface com driver **ASIO** ou WASAPI.
+On Windows, use an interface with an **ASIO** or WASAPI driver for low latency.
 
-## Como testar (do mais fácil ao mais completo)
+## How to try it (from easiest to most complete)
 
-Depois de instalar (seção acima), com o virtualenv ativado:
+After installing (section above), with the virtualenv activated:
 
-**1. Conferir a instalação (10 segundos)**
+**1. Check the installation (10 seconds)**
 
 ```bash
 openpedalboard --check
 ```
 
-Mostra o que está instalado (efeitos, interface, PortAudio, NAM, LV2) e quantos
-dispositivos de áudio foram encontrados.
+Shows what is installed (effects, GUI, PortAudio, NAM, LV2) and how many audio
+devices were found.
 
-**2. Ouvir os efeitos sem guitarra e sem placa de som (o mais fácil)**
+**2. Hear the effects without a guitar or sound card (the easiest)**
 
 ```bash
-openpedalboard --render limpo.wav --profile Vazio     # riff sintetizado, sem efeitos
-openpedalboard --render guitarra.wav                  # mesmo riff com a cadeia "Guitarra"
-openpedalboard --render baixo.wav --profile Baixo
+openpedalboard --render clean.wav --profile Vazio     # synthesized riff, no effects
+openpedalboard --render guitar.wav                    # same riff through the "Guitarra" chain
+openpedalboard --render bass.wav --profile Baixo
 ```
 
-Abra os `.wav` em qualquer player e compare. Para usar uma gravação sua (ex.: uma
-guitarra limpa gravada no celular): `--input minha_gravacao.wav`. Também dá para
-usar um preset salvo pela interface: `--preset meu.opb.json`.
+Open the `.wav` files in any player and compare. To use your own recording (e.g. a
+clean guitar recorded on your phone): `--input my_recording.wav`. You can also use a
+preset saved from the GUI: `--preset mine.opb.json`.
 
-**3. Abrir a interface (sem tocar ainda)**
+**3. Open the GUI (without playing yet)**
 
 ```bash
 openpedalboard
 ```
 
-Arraste pedais, gire knobs, ligue/desligue no footswitch, salve e abra presets.
+Drag pedals, turn knobs, toggle the footswitch, save and open presets.
 
-**4. Tocar ao vivo**
+**4. Play live**
 
-Ligue a guitarra na interface de áudio, use fone de ouvido (evita microfonia) e:
+Plug the guitar into your audio interface, use headphones (avoids feedback) and run:
 
 ```bash
 pw-jack openpedalboard
 ```
 
-Em **Áudio → Entrada e saída…** escolha *JACK Audio Connection Kit*, a interface,
-o canal da guitarra e a saída. Clique em **⏻** e ajuste o **Ganho**.
+In **Áudio → Entrada e saída…** pick *JACK Audio Connection Kit*, your interface,
+the guitar channel and the output. Click **⏻** and adjust **Ganho** (gain).
 
-**5. Plugins externos**
+**5. External plugins**
 
-- LV2: `sudo apt install swh-lv2 x42-plugins guitarix-lv2` e depois
-  **Adicionar plugin LV2…** (`Ctrl+L`).
-- NAM: instale o plugin `neural-amp-modeler-lv2` (seção "Modelos NAM e IRs"), baixe um
-  `.nam` e use **Importar NAM / IR…** (`Ctrl+I`).
-- VST3: **Importar plugin VST3…** e escolha a pasta `.vst3`.
+- LV2: `sudo apt install swh-lv2 x42-plugins guitarix-lv2`, then
+  **Adicionar plugin LV2…** (*Add LV2 plugin*, `Ctrl+L`).
+- NAM: install the `neural-amp-modeler-lv2` plugin (see "NAM models and IRs"), download a
+  `.nam` and use **Importar NAM / IR…** (*Import NAM / IR*, `Ctrl+I`).
+- VST3: **Importar plugin VST3…** (*Import VST3 plugin*) and pick the `.vst3` folder.
 
-## Uso
+## Usage
 
 ```bash
-openpedalboard                 # abre a interface
-openpedalboard --list-devices  # lista dispositivos de áudio
-openpedalboard --check         # verifica dependências
-openpedalboard --render saida.wav [--input entrada.wav] [--profile Baixo | --preset x.opb.json]
-openpedalboard --preset meu.opb.json
-openpedalboard --list-presets  # presets de fábrica (use o nome em --preset)
-python -m openpedalboard       # alternativa
+openpedalboard                 # open the GUI
+openpedalboard --list-devices  # list audio devices
+openpedalboard --check         # check dependencies
+openpedalboard --render out.wav [--input in.wav] [--profile Baixo | --preset x.opb.json]
+openpedalboard --preset mine.opb.json
+openpedalboard --list-presets  # factory presets (use the name with --preset)
+python -m openpedalboard       # alternative
 ```
 
-1. Abra **Áudio → Entrada e saída…** e escolha a interface, o canal onde a guitarra
-   está ligada e a saída (fone/monitor).
-2. Clique em **⏻ Áudio desligado** (ou `F5`) para ligar.
-3. Ajuste o **Ganho** de entrada até o medidor IN ficar no verde/amarelo.
-4. Monte o board: escolha o **Instrumento** na barra de ferramentas ou arraste pedais
-   da biblioteca.
+1. Open **Áudio → Entrada e saída…** and pick your interface, the channel the guitar
+   is plugged into and the output (headphones/monitors).
+2. Click **⏻ Áudio desligado** (*audio off*, or press `F5`) to turn audio on.
+3. Adjust the input **Ganho** (gain) until the IN meter sits in the green/yellow.
+4. Build the board: pick the **Instrumento** (instrument) in the toolbar or drag pedals
+   from the library.
 
-### Presets de fábrica
+### Factory presets
 
-Menu **Presets → (estilo) → Clean / Drive base / Drive solo**. A barra de status mostra
-a ideia do timbre e qual captura NAM + IR combina com ele, se você quiser trocar o
-Overdrive/Fuzz por um amp de verdade. Salvar (`Ctrl+S`) depois de mexer pede um novo
-arquivo, então os presets de fábrica nunca são sobrescritos.
+**Presets → (style) → Clean / Drive base / Drive solo** menu. The status bar describes
+the tone and which NAM capture + IR goes well with it, in case you want to swap the
+Overdrive/Fuzz for a real amp. Saving (`Ctrl+S`) after making changes asks for a new
+file, so factory presets are never overwritten.
 
-Todos começam com **Low Cut + Noise Gate** para segurar zumbido de 60 Hz. Se ainda
-ouvir zumbido quando para de tocar, suba o *Threshold* do gate; se o fim das notas
-estiver sendo cortado, abaixe. Os volumes foram igualados (o *Drive solo* fica ~2 dB
-acima da base). São timbres *inspirados* em estilos, não cópias de equipamentos.
+All of them start with **Low Cut + Noise Gate** to tame 60 Hz hum. If you still hear
+hum when you stop playing, raise the gate's *Threshold*; if note tails are being cut,
+lower it. Levels are matched (*Drive solo* sits ~2 dB above the base). These are tones
+*inspired* by styles, not copies of anyone's gear.
 
 ```bash
 openpedalboard --list-presets
-openpedalboard --preset "metallica drive base"                 # abre já com o preset
-openpedalboard --render solo.wav --preset "guns drive solo"    # testa sem placa de som
+openpedalboard --preset "metallica drive base"                 # open with the preset loaded
+openpedalboard --render solo.wav --preset "guns drive solo"    # try it without a sound card
 ```
 
-Para ajustar os 24 arquivos de uma vez, edite a tabela em
-`tools/gerar_presets_fabrica.py` e rode `python tools/gerar_presets_fabrica.py`.
+To tweak all 24 files at once, edit the table in
+`tools/gerar_presets_fabrica.py` and run `python tools/gerar_presets_fabrica.py`.
 
-### Efeitos de voz
+### Voice effects
 
-Menu **Presets → Voz: úteis** e **Voz: engraçados** (abaixo dos presets de guitarra).
+**Presets → Voz: úteis** (*useful*) and **Voz: engraçados** (*funny*) menus, below the
+guitar presets.
 
-| Voz: úteis | | Voz: engraçados | |
+| Useful (Voz: úteis) | | Funny (Voz: engraçados) | |
 |---|---|---|---|
-| Podcast / rádio | voz de locutor | Esquilo (gás hélio) | +9 semitons |
-| Reunião limpa | corta ruído nas pausas | Monstro | −8 semitons, rosnado |
-| Voz quente (canto) | comp + slapback + sala | Robô | ring mod 55 Hz + bits a menos |
-| Locutor de estádio | eco + reverb enorme | Alienígena | pitch + ring mod + phaser |
-| Telefone | 400 Hz–3,4 kHz | Demônio | você + você uma oitava abaixo |
-| Walkie-talkie | faixa estreita + chiado | Eco no cânion | delay longo |
-| Megafone | médios + distorção | Embaixo d'água · Bêbado · Fantasma · Videogame 8-bit | |
+| Podcast / rádio | broadcast voice | Esquilo (gás hélio) — chipmunk | +9 semitones |
+| Reunião limpa — clean meeting | cuts noise in pauses | Monstro — monster | −8 semitones, growl |
+| Voz quente (canto) — warm vocals | comp + slapback + room | Robô — robot | 55 Hz ring mod + fewer bits |
+| Locutor de estádio — stadium announcer | echo + huge reverb | Alienígena — alien | pitch + ring mod + phaser |
+| Telefone — telephone | 400 Hz–3.4 kHz | Demônio — demon | you + you an octave below |
+| Walkie-talkie | narrow band + hiss | Eco no cânion — canyon echo | long delay |
+| Megafone — megaphone | mids + distortion | Embaixo d'água (underwater) · Bêbado (drunk) · Fantasma (ghost) · Videogame 8-bit | |
 
-Todos começam com **Low Cut + Noise Gate** (ronco e ruído de fundo) e terminam com
-**Volume + Limiter**, com volumes igualados: dá para trocar de efeito no meio da
-conversa sem susto. Nenhum usa pedal de latência alta: o *Pitch Shifter* atrasa em
-média metade da janela (12–25 ms nesses presets) e o resto é praticamente
-instantâneo. O *Noise Gate* não é um redutor de ruído "inteligente": ele só fecha
-quando você para de falar, então ajuste o *Threshold* ao seu microfone.
+All of them start with **Low Cut + Noise Gate** (rumble and background noise) and end
+with **Volume + Limiter**, with matched levels, so you can switch effects mid-call
+without a jump in volume. None uses a high-latency pedal: the *Pitch Shifter* adds on
+average half its window (12–25 ms in these presets) and everything else is practically
+instant. The *Noise Gate* is not a "smart" noise reducer: it only closes when you stop
+talking, so adjust its *Threshold* to your microphone.
 
-Pedais novos (categoria **Especiais**), que também servem na guitarra:
-**Pitch Shifter** (−24 a +24 semitons, com *Mix* para harmonia), **Vibrato**,
-**Ring Mod**, **Bitcrusher** e **High Cut** (passa-baixas, em *Equalização*).
+New pedals (**Especiais** / *special* category) that also work on guitar:
+**Pitch Shifter** (−24 to +24 semitones, with *Mix* for harmonies), **Vibrato**,
+**Ring Mod**, **Bitcrusher** and **High Cut** (low-pass, under *Equalização*).
 
 ```bash
-openpedalboard --preset "esquilo"                                   # abre já com o efeito
-openpedalboard --render robo.wav --input minha-voz.wav --preset robo  # testa sem placa
+openpedalboard --preset "esquilo"                                   # open with the effect loaded
+openpedalboard --render robot.wav --input my-voice.wav --preset robo  # try it without a sound card
 ```
 
-Para mudar os presets de voz, edite a tabela em `tools/gerar_presets_voz.py` e rode
+To change the voice presets, edit the table in `tools/gerar_presets_voz.py` and run
 `python tools/gerar_presets_voz.py`.
 
-### Baixa latência no Linux
+### Low latency on Linux
 
-Com **PipeWire** (padrão nas distros atuais), rode pelo wrapper JACK e escolha
-"JACK Audio Connection Kit" no diálogo de áudio:
+With **PipeWire** (the default on current distros), run through the JACK wrapper and pick
+"JACK Audio Connection Kit" in the audio dialog:
 
 ```bash
 pw-jack openpedalboard
 ```
 
-Para fixar o buffer do PipeWire: `pw-metadata -n settings 0 clock.force-quantum 128`.
-Buffers de 64–128 amostras a 48 kHz costumam funcionar bem. Se ouvir estalos (xruns
-aumentando na barra de status), aumente o buffer.
+To pin the PipeWire buffer size: `pw-metadata -n settings 0 clock.force-quantum 128`.
+Buffers of 64–128 samples at 48 kHz usually work well. If you hear clicks (xruns
+going up in the status bar), increase the buffer.
 
-### Modelos NAM e IRs
+### NAM models and IRs
 
-Baixe modelos em [ToneHunt](https://tonehunt.org) / [TONE3000](https://www.tone3000.com)
-e use **Importar NAM / IR…** (`Ctrl+I`).
+Download models from [ToneHunt](https://tonehunt.org) / [TONE3000](https://www.tone3000.com)
+and use **Importar NAM / IR…** (`Ctrl+I`).
 
-Os modelos rodam no motor nativo em C++ do plugin
-[neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2),
-hospedado pelo app (o `.nam` é passado ao plugin, como fazem Ardour/Carla/Reaper).
-Um modelo *standard* usa cerca de 7% de um núcleo a 48 kHz. Para instalar (Linux):
+Models run on the native C++ engine of the
+[neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2) plugin,
+hosted by the app (the `.nam` is passed to the plugin, as Ardour/Carla/Reaper do).
+A *standard* model uses about 7% of one core at 48 kHz. To install it (Linux):
 
 ```bash
 sudo apt install build-essential cmake git python3-lilv liblilv-dev
@@ -245,71 +250,72 @@ cd neural-amp-modeler-lv2/build
 cmake .. -DCMAKE_BUILD_TYPE=Release -DUSE_NATIVE_ARCH=ON
 make -j4
 mkdir -p ~/.lv2 && cp -r neural_amp_modeler.lv2 ~/.lv2/
-openpedalboard --check     # deve mostrar "✔ motor nativo C++ (neural-amp-modeler-lv2)"
+openpedalboard --check     # should show "✔ motor nativo C++ (neural-amp-modeler-lv2)"
 ```
 
-O plugin não aparece em **Adicionar plugin LV2…** como efeito comum, porque precisa de
-um modelo: use sempre o `Ctrl+I`. Suporta modelos WaveNet (standard, lite, feather,
-nano, A2) e LSTM.
+The plugin does not show up in **Adicionar plugin LV2…** as a regular effect, because it
+needs a model: always use `Ctrl+I`. It supports WaveNet models (standard, lite, feather,
+nano, A2) and LSTM.
 
-Dicas:
+Tips:
 
-- Rode o áudio na taxa em que o modelo foi treinado (quase sempre 48 kHz); o plugin
-  não faz reamostragem.
-- Coloque um **Cab IR** depois do NAM quando o modelo for só do amplificador (sem caixa).
-- Ao importar, o `.nam` ou o IR é **copiado para a biblioteca do app**, e o pedal e os
-  presets passam a usar a cópia. Pode apagar o original (ex.: da pasta Downloads) sem
-  quebrar nada. Reimportar o mesmo arquivo reaproveita a cópia; nomes iguais com
-  conteúdo diferente viram `nome-2.wav`. Pastas da biblioteca:
-  - Linux: `~/.local/share/OpenPedalBoard/library/{nam,ir}` (respeita `$XDG_DATA_HOME`)
+- Run audio at the sample rate the model was trained at (almost always 48 kHz); the
+  plugin does not resample.
+- Put a **Cab IR** after the NAM when the model is amp-only (no cabinet).
+- On import, the `.nam` or IR is **copied into the app's library**, and the pedal and
+  presets use the copy from then on. You can delete the original (e.g. from Downloads)
+  without breaking anything. Re-importing the same file reuses the copy; same names with
+  different content become `name-2.wav`. Library folders:
+  - Linux: `~/.local/share/OpenPedalBoard/library/{nam,ir}` (honors `$XDG_DATA_HOME`)
   - macOS: `~/Library/Application Support/OpenPedalBoard/library/{nam,ir}`
   - Windows: `%APPDATA%\OpenPedalBoard\library\{nam,ir}`
-  - Outro local: defina `OPENPEDALBOARD_DATA_DIR`.
+  - Somewhere else: set `OPENPEDALBOARD_DATA_DIR`.
 
-  **Pedais → Abrir pasta da biblioteca** abre essa pasta. Plugins VST3/LV2 não são
-  copiados (ficam onde foram instalados). Presets antigos que apontam para arquivos
-  externos continuam abrindo; ao abrir, os arquivos são copiados para a biblioteca e
-  basta salvar o preset para ele passar a usar as cópias.
+  **Pedais → Abrir pasta da biblioteca** (*Pedals → Open library folder*) opens that
+  folder. VST3/LV2 plugins are not copied (they stay where they were installed). Old
+  presets that point to external files still open; when opened, the files are copied
+  into the library, and saving the preset makes it use the copies.
 
-## Arquitetura
+## Architecture
 
 ```
 src/openpedalboard/
-├── app.py                # ponto de entrada (CLI + QApplication)
-├── core/                 # lógica sem interface (testável)
-│   ├── parameters.py     # Parameter: knob com escala linear/log
-│   ├── pedal.py          # Pedal: classe base (process, bypass, serialização)
-│   ├── chain.py          # PedalChain: cadeia thread-safe (snapshot p/ a thread de áudio)
-│   ├── registry.py       # registro de pedais + PluginLoader (ponto de extensão)
-│   ├── preset.py         # salvar/abrir presets JSON
-│   ├── library.py        # biblioteca do app (cópias de NAM e IR importados)
-│   └── profiles.py       # cadeias iniciais por instrumento
+├── app.py                # entry point (CLI + QApplication)
+├── branding.py           # app icon and Linux .desktop launcher
+├── core/                 # GUI-free logic (testable)
+│   ├── parameters.py     # Parameter: knob with linear/log scale
+│   ├── pedal.py          # Pedal: base class (process, bypass, serialization)
+│   ├── chain.py          # PedalChain: thread-safe chain (snapshot for the audio thread)
+│   ├── registry.py       # pedal registry + PluginLoader (extension point)
+│   ├── preset.py         # save/open JSON presets
+│   ├── library.py        # app library (copies of imported NAM and IR files)
+│   └── profiles.py       # starting chains per instrument
 ├── audio/
-│   ├── devices.py        # listagem de dispositivos/host APIs (sounddevice/PortAudio)
-│   └── engine.py         # AudioEngine: stream duplex → cadeia → saída
+│   ├── devices.py        # device/host API listing (sounddevice/PortAudio)
+│   └── engine.py         # AudioEngine: duplex stream → chain → output
 ├── pedals/
-│   ├── base.py           # PedalboardPedal: base para efeitos do Spotify pedalboard
-│   ├── builtin.py        # pedais embutidos
+│   ├── base.py           # PedalboardPedal: base for Spotify pedalboard effects
+│   ├── builtin.py        # built-in pedals
 │   ├── special.py        # pitch shifter, vibrato, ring mod, bitcrusher, high cut
-│   ├── external.py       # loader de NAM, IR e VST3
-│   ├── nam_lv2.py        # NAM nativo: hospeda o neural-amp-modeler-lv2
-│   └── lv2.py            # host LV2 (lilv + urid:map, worker e options em ctypes)
-├── render.py             # processamento offline (--render)
+│   ├── external.py       # NAM, IR and VST3 loader
+│   ├── nam_lv2.py        # native NAM: hosts neural-amp-modeler-lv2
+│   └── lv2.py            # LV2 host (lilv + urid:map, worker and options via ctypes)
+├── render.py             # offline processing (--render)
 ├── diagnostics.py        # --check
 └── gui/                  # PySide6
-    ├── main_window.py    # menus, barra de ferramentas, presets, áudio
-    ├── board_widget.py   # o board: cabos, drag & drop
-    ├── pedal_widget.py   # visual de cada pedal
-    ├── knob.py           # knob desenhado à mão
-    ├── library_panel.py  # biblioteca de pedais
-    └── device_dialog.py  # seleção de entrada/saída
+    ├── main_window.py    # menus, toolbar, presets, audio
+    ├── board_widget.py   # the board: cables, drag & drop
+    ├── pedal_widget.py   # how each pedal looks
+    ├── knob.py           # hand-drawn knob
+    ├── library_panel.py  # pedal library
+    └── device_dialog.py  # input/output selection
 ```
 
-Fluxo de áudio: `sounddevice.Stream` (callback) → canal escolhido → ganho de entrada →
-`PedalChain.process()` → volume master → limitação a ±1 → todos os canais de saída.
-A cadeia é processada em mono (ou estéreo, com entrada estéreo).
+Audio flow: `sounddevice.Stream` (callback) → selected channel → input gain →
+`PedalChain.process()` → master volume → clip to ±1 → every output channel.
+The chain is processed in mono (or stereo, with stereo input).
 
-### Criando um pedal
+### Writing a pedal
 
 ```python
 import numpy as np
@@ -318,24 +324,24 @@ from openpedalboard.core.pedal import Pedal
 from openpedalboard.core.registry import registry
 
 @registry.register
-class MeuPedal(Pedal):
-    type_id = "meu_pedal"
-    display_name = "Meu Pedal"
+class MyPedal(Pedal):
+    type_id = "my_pedal"
+    display_name = "My Pedal"
     category = "drive"
     color = "#aa3355"
 
     def define_parameters(self):
         return [Parameter("gain", "Gain", 1, 20, 5)]
 
-    def _process(self, audio: np.ndarray) -> np.ndarray:  # (canais, amostras) float32
+    def _process(self, audio: np.ndarray) -> np.ndarray:  # (channels, samples) float32
         return np.tanh(audio * self.params["gain"].value).astype(np.float32)
 ```
 
-Para um novo **formato de plugin** (ex.: LV2, CLAP), implemente um `PluginLoader`
-(`extensions`, `is_available()`, `load(path)`) e chame `registry.register_loader(...)`.
-Veja `pedals/lv2.py` como exemplo completo.
+For a new **plugin format** (e.g. LV2, CLAP), implement a `PluginLoader`
+(`extensions`, `is_available()`, `load(path)`) and call `registry.register_loader(...)`.
+See `pedals/lv2.py` for a complete example.
 
-## Desenvolvimento
+## Development
 
 ```bash
 pip install -e ".[dev]"
@@ -344,19 +350,19 @@ pytest
 
 ## Roadmap
 
-- [x] Hospedar plugins **LV2** (via `lilv`)
-- [ ] LV2: interface nativa do plugin e features `worker`/`options`/`state`
-- [ ] Afinador
+- [x] Host **LV2** plugins (via `lilv`)
+- [ ] LV2: native plugin UI and `worker`/`options`/`state` features
+- [x] Tuner
 - [ ] Looper
-- [ ] Bancos de presets e troca por MIDI (pedaleira controladora)
-- [ ] Processamento estéreo completo (chorus/reverb estéreo para teclado)
-- [x] NAM em C++ (via plugin neural-amp-modeler-lv2)
-- [ ] Pacotes Flatpak / AppImage
+- [ ] Preset banks and MIDI switching (foot controller)
+- [ ] Full stereo processing (stereo chorus/reverb for keys)
+- [x] NAM in C++ (via the neural-amp-modeler-lv2 plugin)
+- [ ] Flatpak / AppImage packages
 
-## Licença
+## License
 
-[GPL-3.0-or-later](LICENSE). O projeto usa o Spotify pedalboard (GPLv3), PySide6 (LGPLv3)
-e sounddevice/PortAudio (MIT).
+[GPL-3.0-or-later](LICENSE). The project uses Spotify pedalboard (GPLv3), PySide6 (LGPLv3)
+and sounddevice/PortAudio (MIT).
 
-A logo e as variações (ícone, horizontal, monocromáticas, fundo escuro e vermelho) estão
-em [`docs/brand/`](docs/brand/).
+The logo and its variants (icon, horizontal, monochrome, dark and red backgrounds) are
+in [`docs/brand/`](docs/brand/).
