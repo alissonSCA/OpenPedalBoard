@@ -125,7 +125,12 @@ class MainWindow(QMainWindow):
         self._action(m_file, "Sai&r", self.close, QKeySequence.StandardKey.Quit)
 
         m_factory = bar.addMenu("P&resets")
+        previous_dir = None
         for group, items in grouped_factory_presets().items():
+            folder = items[0].path.parent
+            if previous_dir is not None and folder != previous_dir:
+                m_factory.addSeparator()  # guitarra em cima, voz embaixo
+            previous_dir = folder
             submenu = m_factory.addMenu(group)
             for item in items:
                 action = self._action(submenu, item.name,

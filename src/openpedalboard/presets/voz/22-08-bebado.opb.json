@@ -1,0 +1,69 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Voz: engraçados – Bêbado",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 90.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -50.0,
+        "release_ms": 150.0
+      },
+      "state": {}
+    },
+    {
+      "type": "vibrato",
+      "name": "Vibrato",
+      "enabled": true,
+      "params": {
+        "rate_hz": 0.6,
+        "depth_ms": 14.0,
+        "mix": 1
+      },
+      "state": {}
+    },
+    {
+      "type": "chorus",
+      "name": "Chorus",
+      "enabled": true,
+      "params": {
+        "rate_hz": 0.3,
+        "depth": 0.4,
+        "mix": 0.3
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Volume",
+      "enabled": true,
+      "params": {
+        "gain_db": -2.7
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Voz: engraçados",
+  "description": "Afinação que balança devagar, como quem passou da conta."
+}

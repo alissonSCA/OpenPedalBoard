@@ -39,7 +39,7 @@ openpedalboard-gui = "openpedalboard.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"openpedalboard.presets" = ["fabrica/*.opb.json"]
+"openpedalboard.presets" = ["fabrica/*.opb.json", "voz/*.opb.json"]
 openpedalboard = ["gui/icons/*.png"]
 
 [tool.pytest.ini_options]

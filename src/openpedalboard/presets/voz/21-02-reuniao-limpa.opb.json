@@ -1,0 +1,72 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Voz: úteis – Reunião limpa",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 110.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -45.0,
+        "release_ms": 150.0
+      },
+      "state": {}
+    },
+    {
+      "type": "compressor",
+      "name": "Compressor",
+      "enabled": true,
+      "params": {
+        "threshold_db": -26.0,
+        "ratio": 3.0,
+        "attack_ms": 5.0,
+        "release_ms": 150.0,
+        "makeup_db": 0.0
+      },
+      "state": {}
+    },
+    {
+      "type": "eq3",
+      "name": "EQ 3 Bandas",
+      "enabled": true,
+      "params": {
+        "low_db": -1.0,
+        "mid_db": -1.0,
+        "mid_hz": 300.0,
+        "high_db": 2.0
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Volume",
+      "enabled": true,
+      "params": {
+        "gain_db": 3.5
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Voz: úteis",
+  "description": "Para chamadas: corta ronco e ruído de fundo nas pausas e deixa a fala clara. Latência zero. Se o ruído ainda passar, suba o Threshold do Noise Gate."
+}
