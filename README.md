@@ -26,7 +26,9 @@ Também serve para **baixo, violão, voz e teclado**.
   Chorus, Phaser, Tremolo, Delay e Reverb.
 - **Importação de pedais e plugins abertos**:
   - **NAM** (`.nam`) — modelos do [Neural Amp Modeler](https://www.neuralampmodeler.com/)
-    para amplificadores e drives (dependência opcional, veja abaixo).
+    para amplificadores e drives, rodando no motor nativo em C++ do plugin
+    [neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2)
+    (veja abaixo).
   - **IR de gabinete** (`.wav`, `.flac`, `.aiff`) — convolução com low/high cut.
   - **VST3** — qualquer plugin VST3 de efeito, com knobs automáticos e editor nativo.
   - **LV2** — plugins instalados no sistema (Linux), com busca e knobs automáticos
@@ -34,6 +36,11 @@ Também serve para **baixo, violão, voz e teclado**.
 - **Cadeias prontas por instrumento**: Guitarra, Baixo, Violão, Voz e Teclado.
 - **Presets** em JSON (`.opb.json`), incluindo caminho dos arquivos NAM/IR/VST3 e o
   estado interno dos plugins VST3.
+- **Presets de fábrica** (menu **Presets**): 24 boards inspirados em estilos de
+  artistas (Guns N' Roses, Coldplay, Oasis, Red Hot Chili Peppers, Metallica,
+  Nightwish, Nirvana e Pop rock), cada um com *Clean*, *Drive base* e *Drive solo*.
+  Usam só pedais embutidos, então funcionam sem nenhum arquivo extra. Veja
+  [Presets de fábrica](#presets-de-fábrica).
 - **Afinador cromático** (`Ctrl+T` ou botão **♪ Afinador**): nota, agulha em cents e
   LEDs, referência A4 ajustável (415–466 Hz). Como um pedal afinador, silencia a saída
   enquanto você afina (opção *Mudo ao afinar*). Detecta de B0 (baixo de 5 cordas) a
@@ -55,7 +62,7 @@ cd OpenPedalBoard
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .            # app básico
-pip install -e ".[nam]"     # opcional: suporte a modelos NAM (instala PyTorch, ~1 GB)
+# opcional: modelos NAM com o motor nativo (C++), veja "Modelos NAM e IRs"
 ```
 
 Fedora: `sudo dnf install portaudio`. Arch: `sudo pacman -S portaudio`.
@@ -126,7 +133,8 @@ o canal da guitarra e a saída. Clique em **⏻** e ajuste o **Ganho**.
 
 - LV2: `sudo apt install swh-lv2 x42-plugins guitarix-lv2` e depois
   **Adicionar plugin LV2…** (`Ctrl+L`).
-- NAM: `pip install -e ".[nam]"`, baixe um `.nam` e use **Importar NAM / IR…**.
+- NAM: instale o plugin `neural-amp-modeler-lv2` (seção "Modelos NAM e IRs"), baixe um
+  `.nam` e use **Importar NAM / IR…** (`Ctrl+I`).
 - VST3: **Importar plugin VST3…** e escolha a pasta `.vst3`.
 
 ## Uso
@@ -137,6 +145,7 @@ openpedalboard --list-devices  # lista dispositivos de áudio
 openpedalboard --check         # verifica dependências
 openpedalboard --render saida.wav [--input entrada.wav] [--profile Baixo | --preset x.opb.json]
 openpedalboard --preset meu.opb.json
+openpedalboard --list-presets  # presets de fábrica (use o nome em --preset)
 python -m openpedalboard       # alternativa
 ```
 
@@ -146,6 +155,27 @@ python -m openpedalboard       # alternativa
 3. Ajuste o **Ganho** de entrada até o medidor IN ficar no verde/amarelo.
 4. Monte o board: escolha o **Instrumento** na barra de ferramentas ou arraste pedais
    da biblioteca.
+
+### Presets de fábrica
+
+Menu **Presets → (estilo) → Clean / Drive base / Drive solo**. A barra de status mostra
+a ideia do timbre e qual captura NAM + IR combina com ele, se você quiser trocar o
+Overdrive/Fuzz por um amp de verdade. Salvar (`Ctrl+S`) depois de mexer pede um novo
+arquivo, então os presets de fábrica nunca são sobrescritos.
+
+Todos começam com **Low Cut + Noise Gate** para segurar zumbido de 60 Hz. Se ainda
+ouvir zumbido quando para de tocar, suba o *Threshold* do gate; se o fim das notas
+estiver sendo cortado, abaixe. Os volumes foram igualados (o *Drive solo* fica ~2 dB
+acima da base). São timbres *inspirados* em estilos, não cópias de equipamentos.
+
+```bash
+openpedalboard --list-presets
+openpedalboard --preset "metallica drive base"                 # abre já com o preset
+openpedalboard --render solo.wav --preset "guns drive solo"    # testa sem placa de som
+```
+
+Para ajustar os 24 arquivos de uma vez, edite a tabela em
+`tools/gerar_presets_fabrica.py` e rode `python tools/gerar_presets_fabrica.py`.
 
 ### Baixa latência no Linux
 
@@ -163,13 +193,45 @@ aumentando na barra de status), aumente o buffer.
 ### Modelos NAM e IRs
 
 Baixe modelos em [ToneHunt](https://tonehunt.org) / [TONE3000](https://www.tone3000.com)
-e use **Importar NAM / IR…**. Dicas:
+e use **Importar NAM / IR…** (`Ctrl+I`).
 
-- O NAM em Python usa PyTorch; modelos *standard* podem pesar na CPU. Prefira modelos
-  *lite* / *feather* ou buffers maiores.
-- Alternativa de alto desempenho: instale o plugin **NeuralAmpModeler VST3** e
-  carregue-o com **Importar plugin VST3…**.
+Os modelos rodam no motor nativo em C++ do plugin
+[neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2),
+hospedado pelo app (o `.nam` é passado ao plugin, como fazem Ardour/Carla/Reaper).
+Um modelo *standard* usa cerca de 7% de um núcleo a 48 kHz. Para instalar (Linux):
+
+```bash
+sudo apt install build-essential cmake git python3-lilv liblilv-dev
+git clone --recurse-submodules -j4 https://github.com/mikeoliphant/neural-amp-modeler-lv2
+cd neural-amp-modeler-lv2/build
+cmake .. -DCMAKE_BUILD_TYPE=Release -DUSE_NATIVE_ARCH=ON
+make -j4
+mkdir -p ~/.lv2 && cp -r neural_amp_modeler.lv2 ~/.lv2/
+openpedalboard --check     # deve mostrar "✔ motor nativo C++ (neural-amp-modeler-lv2)"
+```
+
+O plugin não aparece em **Adicionar plugin LV2…** como efeito comum, porque precisa de
+um modelo: use sempre o `Ctrl+I`. Suporta modelos WaveNet (standard, lite, feather,
+nano, A2) e LSTM.
+
+Dicas:
+
+- Rode o áudio na taxa em que o modelo foi treinado (quase sempre 48 kHz); o plugin
+  não faz reamostragem.
 - Coloque um **Cab IR** depois do NAM quando o modelo for só do amplificador (sem caixa).
+- Ao importar, o `.nam` ou o IR é **copiado para a biblioteca do app**, e o pedal e os
+  presets passam a usar a cópia. Pode apagar o original (ex.: da pasta Downloads) sem
+  quebrar nada. Reimportar o mesmo arquivo reaproveita a cópia; nomes iguais com
+  conteúdo diferente viram `nome-2.wav`. Pastas da biblioteca:
+  - Linux: `~/.local/share/OpenPedalBoard/library/{nam,ir}` (respeita `$XDG_DATA_HOME`)
+  - macOS: `~/Library/Application Support/OpenPedalBoard/library/{nam,ir}`
+  - Windows: `%APPDATA%\OpenPedalBoard\library\{nam,ir}`
+  - Outro local: defina `OPENPEDALBOARD_DATA_DIR`.
+
+  **Pedais → Abrir pasta da biblioteca** abre essa pasta. Plugins VST3/LV2 não são
+  copiados (ficam onde foram instalados). Presets antigos que apontam para arquivos
+  externos continuam abrindo; ao abrir, os arquivos são copiados para a biblioteca e
+  basta salvar o preset para ele passar a usar as cópias.
 
 ## Arquitetura
 
@@ -182,6 +244,7 @@ src/openpedalboard/
 │   ├── chain.py          # PedalChain: cadeia thread-safe (snapshot p/ a thread de áudio)
 │   ├── registry.py       # registro de pedais + PluginLoader (ponto de extensão)
 │   ├── preset.py         # salvar/abrir presets JSON
+│   ├── library.py        # biblioteca do app (cópias de NAM e IR importados)
 │   └── profiles.py       # cadeias iniciais por instrumento
 ├── audio/
 │   ├── devices.py        # listagem de dispositivos/host APIs (sounddevice/PortAudio)
@@ -189,8 +252,9 @@ src/openpedalboard/
 ├── pedals/
 │   ├── base.py           # PedalboardPedal: base para efeitos do Spotify pedalboard
 │   ├── builtin.py        # pedais embutidos
-│   ├── external.py       # NAM, IR e VST3
-│   └── lv2.py            # host LV2 (lilv + urid:map em ctypes)
+│   ├── external.py       # loader de NAM, IR e VST3
+│   ├── nam_lv2.py        # NAM nativo: hospeda o neural-amp-modeler-lv2
+│   └── lv2.py            # host LV2 (lilv + urid:map, worker e options em ctypes)
 ├── render.py             # processamento offline (--render)
 ├── diagnostics.py        # --check
 └── gui/                  # PySide6
@@ -247,7 +311,7 @@ pytest
 - [ ] Looper
 - [ ] Bancos de presets e troca por MIDI (pedaleira controladora)
 - [ ] Processamento estéreo completo (chorus/reverb estéreo para teclado)
-- [ ] NAM em C++ (binding) para reduzir uso de CPU
+- [x] NAM em C++ (via plugin neural-amp-modeler-lv2)
 - [ ] Pacotes Flatpak / AppImage
 
 ## Licença

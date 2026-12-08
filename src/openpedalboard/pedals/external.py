@@ -1,15 +1,14 @@
-"""Pedais carregados de arquivos externos: NAM, IR de gabinete, VST3 e (futuro) LV2."""
+"""Pedais carregados de arquivos externos: NAM (via nam_lv2), IR de gabinete e VST3."""
 
 from __future__ import annotations
 
 import base64
-import json
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pedalboard as pb
 
+from openpedalboard.core import library
 from openpedalboard.core.parameters import Parameter as P
 from openpedalboard.core.pedal import Pedal
 from openpedalboard.core.registry import PluginLoader, registry
@@ -26,88 +25,35 @@ class FilePedal(Pedal):
         self.name = Path(self.path).stem
 
     def extra_state(self) -> dict[str, Any]:
-        return {"path": self.path}
+        state: dict[str, Any] = {"path": self.path}
+        rel = library.relative_name(self.path)
+        if rel:  # permite achar o arquivo se a pasta de dados mudar de lugar
+            state[library.STATE_KEY] = rel
+        return state
 
 
 # ===================================================================== NAM
-@registry.register
-class NAMPedal(FilePedal):
-    """Modelo do Neural Amp Modeler (.nam): amplificadores e pedais de drive.
-
-    Usa o pacote oficial ``neural-amp-modeler`` (PyTorch). Modelos "standard"
-    podem pesar na CPU em Python; para os mais pesados prefira os modelos
-    "feather"/"lite" ou o plugin VST3 do NAM carregado como plugin externo.
-
-    Streaming: guardamos as últimas ``receptive_field - 1`` amostras e as
-    prefixamos a cada bloco, então a WaveNet produz exatamente ``n`` amostras
-    sem descontinuidade entre blocos.
-    """
-
-    type_id = "nam"
-    display_name = "NAM"
-    category = "amp"
-    color = "#202020"
-    description = "Modelo neural de amplificador/pedal (Neural Amp Modeler)."
-
-    def __init__(self, path: str | Path) -> None:
-        import torch  # import tardio: dependência opcional
-        from nam.models import init_from_nam
-
-        super().__init__(path)
-        with open(self.path, encoding="utf-8") as fp:
-            config = json.load(fp)
-        if config.get("architecture") == "LSTM":
-            # LSTM precisa manter o estado entre blocos; ainda não implementado aqui
-            raise ValueError("Modelos NAM LSTM ainda não são suportados (use WaveNet ou o VST3)")
-        torch.set_num_threads(1)  # menos jitter no callback de áudio
-        self._torch = torch
-        self.model = init_from_nam(config)
-        self.model.eval()
-        self.model_sample_rate = float(config.get("sample_rate") or 48000)
-        self.metadata = config.get("metadata", {}) or {}
-        self.receptive_field = int(getattr(self.model, "receptive_field", 1))
-        self._history = np.zeros(max(self.receptive_field - 1, 0), dtype=np.float32)
-        if self.metadata.get("name"):
-            self.name = str(self.metadata["name"])
-
-    def define_parameters(self):
-        return [
-            P("input_db", "Input", -24, 24, 0, "dB"),
-            P("output_db", "Output", -40, 12, -6, "dB"),
-        ]
-
-    def reset(self) -> None:
-        with self._lock:
-            self._history[:] = 0.0
-
-    def _process(self, audio: np.ndarray) -> np.ndarray:
-        torch = self._torch
-        n = audio.shape[-1]
-        x = audio[0] * np.float32(10 ** (self.params["input_db"].value / 20))
-        full = np.concatenate([self._history, x]) if self._history.size else x
-        with torch.no_grad():
-            y = self.model(torch.from_numpy(full).float(), pad_start=False).numpy()
-        if self._history.size:
-            self._history = full[-self._history.size :].copy()
-        y = y[-n:] * np.float32(10 ** (self.params["output_db"].value / 20))
-        return np.repeat(y[np.newaxis, :].astype(np.float32), audio.shape[0], axis=0)
-
-
 class NAMLoader(PluginLoader):
+    """Carrega ``.nam`` no motor nativo em C++ (plugin neural-amp-modeler-lv2)."""
+
     format_name = "Modelo NAM"
     extensions = (".nam",)
     pedal_type = "nam"
+    library_kind = "nam"
 
     def is_available(self):
-        try:
-            import nam.models  # noqa: F401
-            import torch  # noqa: F401
-        except ImportError:
-            return False, "instale com: pip install 'openpedalboard[nam]'"
-        return True, ""
+        from openpedalboard.pedals.nam_lv2 import native_nam_status
+
+        return native_nam_status()
+
+    def short_status(self) -> str:
+        ok, _ = self.is_available()
+        return "motor nativo C++" if ok else "instale neural-amp-modeler-lv2 (veja --check)"
 
     def load(self, path):
-        return NAMPedal(path)
+        from openpedalboard.pedals.nam_lv2 import NAMNativePedal
+
+        return NAMNativePedal(path)
 
 
 # ====================================================== IR (gabinete/caixa)
@@ -169,6 +115,7 @@ class IRLoader(PluginLoader):
     format_name = "IR de gabinete"
     extensions = (".wav", ".flac", ".aiff", ".aif")
     pedal_type = "ir"
+    library_kind = "ir"
 
     def load(self, path):
         return IRPedal(path)

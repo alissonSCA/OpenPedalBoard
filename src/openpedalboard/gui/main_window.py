@@ -6,8 +6,8 @@ import logging
 import math
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtCore import QSettings, Qt, QTimer, QUrl
+from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -23,8 +23,9 @@ from PySide6.QtWidgets import (
 
 from openpedalboard import __version__
 from openpedalboard.audio.engine import AudioEngine, AudioSettings
-from openpedalboard.core import preset
+from openpedalboard.core import library, preset
 from openpedalboard.core.chain import PedalChain
+from openpedalboard.core.factory import FactoryPreset, grouped_factory_presets
 from openpedalboard.core.profiles import PROFILES, apply_profile
 from openpedalboard.core.registry import CATEGORY_LABELS, registry
 from openpedalboard.gui.board_widget import BoardWidget
@@ -68,6 +69,7 @@ class MainWindow(QMainWindow):
         self.resize(1200, 560)
         self.qsettings = QSettings("OpenPedalBoard", "OpenPedalBoard")
         self.preset_path: Path | None = None
+        self.factory_title: str | None = None  # preset de fábrica carregado
         self.dirty = False
 
         self.chain = PedalChain()
@@ -122,6 +124,14 @@ class MainWindow(QMainWindow):
         m_file.addSeparator()
         self._action(m_file, "Sai&r", self.close, QKeySequence.StandardKey.Quit)
 
+        m_factory = bar.addMenu("P&resets")
+        for group, items in grouped_factory_presets().items():
+            submenu = m_factory.addMenu(group)
+            for item in items:
+                action = self._action(submenu, item.name,
+                                      lambda _=False, p=item: self.load_factory_preset(p))
+                action.setStatusTip(item.description)
+
         m_audio = bar.addMenu("Á&udio")
         self._action(m_audio, "&Entrada e saída…", self.configure_audio, "Ctrl+,")
         self.power_action = self._action(m_audio, "&Ligar áudio", self.toggle_audio, "F5")
@@ -143,6 +153,7 @@ class MainWindow(QMainWindow):
         self._action(m_pedals, "Importar modelo NAM / IR…", self.import_file, "Ctrl+I")
         self._action(m_pedals, "Importar plugin VST3…", self.import_bundle)
         self._action(m_pedals, "Adicionar plugin LV2…", self.add_lv2, "Ctrl+L")
+        self._action(m_pedals, "Abrir pasta da biblioteca (NAM / IR)", self.open_library_folder)
         m_profiles = m_pedals.addMenu("Carregar cadeia de instrumento")
         for name in PROFILES:
             self._action(m_profiles, name, lambda _=False, n=name: self.load_profile(n))
@@ -255,23 +266,37 @@ class MainWindow(QMainWindow):
 
     def _load_external(self, path: str) -> None:
         try:
-            pedal = registry.load_file(path)
+            # NAM/IR são copiados para a biblioteca do app: apagar o original
+            # (ex.: em Downloads) não quebra o pedal nem os presets. VST3 fica no lugar.
+            pedal = registry.import_file(path)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Não foi possível importar", f"{Path(path).name}\n\n{exc}")
             return
+        if getattr(pedal, "engine", None):
+            msg = f"{pedal.name}: motor {pedal.engine}"
+            amp_only = (getattr(pedal, "metadata", {}) or {}).get("gear_type") == "amp"
+            if amp_only and not any(p.category == "cab" for p in self.chain):
+                msg += ". Captura só do amplificador: adicione um Cab IR depois dele"
+            self.statusBar().showMessage(msg, 15000)
         if self.engine.running and getattr(pedal, "model_sample_rate", None):
             if pedal.model_sample_rate != self.engine.settings.sample_rate:
                 self.statusBar().showMessage(
                     f"Atenção: modelo treinado em {pedal.model_sample_rate:.0f} Hz", 8000
                 )
-        self.chain.add(pedal)
+        self.chain.add(pedal, self.chain.suggested_index(pedal))
         self._mark_dirty()
+
+    def open_library_folder(self) -> None:
+        folder = library.library_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
     def load_profile(self, name: str) -> None:
         if not self._confirm_discard():
             return
         apply_profile(self.chain, name)
         self.preset_path = None
+        self.factory_title = None
         self.dirty = False
         self._update_title()
 
@@ -280,6 +305,7 @@ class MainWindow(QMainWindow):
         if self._confirm_discard():
             self.chain.clear()
             self.preset_path = None
+            self.factory_title = None
             self.dirty = False
             self._update_title()
 
@@ -301,9 +327,38 @@ class MainWindow(QMainWindow):
         if warnings:
             QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
         self.preset_path = Path(path)
+        self.factory_title = None
         self.qsettings.setValue("last_preset_dir", str(self.preset_path.parent))
+        # preset antigo apontando para NAM/IR fora da biblioteca: copia agora,
+        # enquanto o original ainda existe, e pede para salvar o preset.
+        adopted = registry.adopt_into_library(self.chain)
+        self.dirty = adopted > 0
+        if adopted:
+            self.statusBar().showMessage(
+                f"{adopted} arquivo(s) NAM/IR copiado(s) para a biblioteca do app. "
+                "Salve o preset (Ctrl+S) para usar as cópias.", 10000
+            )
+        self._update_title()
+
+    def load_factory_preset(self, item: FactoryPreset) -> None:
+        """Carrega um preset de fábrica. Salvar pede um novo arquivo (não sobrescreve)."""
+        if not self._confirm_discard():
+            return
+        try:
+            warnings = preset.load_preset(self.chain, item.path)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Erro ao abrir preset", str(exc))
+            return
+        if warnings:
+            QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
+        self.preset_path = None
+        self.factory_title = item.title
         self.dirty = False
         self._update_title()
+        tip = item.description
+        if item.amp_suggestion:
+            tip += f"  Sugestão de amp/IR: {item.amp_suggestion}"
+        self.statusBar().showMessage(tip, 15000)
 
     def save_preset(self) -> bool:
         if self.preset_path is None:
@@ -340,7 +395,7 @@ class MainWindow(QMainWindow):
         self._update_title()
 
     def _update_title(self) -> None:
-        name = self.preset_path.name if self.preset_path else "sem título"
+        name = self.preset_path.name if self.preset_path else (self.factory_title or "sem título")
         self.setWindowTitle(f"OpenPedalBoard — {name}{' *' if self.dirty else ''}")
 
     # ------------------------------------------------------------ Afinador

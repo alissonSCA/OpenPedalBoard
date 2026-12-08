@@ -60,3 +60,18 @@ def test_profiles_build(name):
     chain = PedalChain()
     apply_profile(chain, name)
     assert len(chain) == len(PROFILES[name])
+
+
+def test_suggested_index_places_amp_and_cab_before_time_effects():
+    from openpedalboard.core.profiles import apply_profile
+    from openpedalboard.pedals.builtin import BoostPedal as Boost
+
+    chain = PedalChain()
+    apply_profile(chain, "Guitarra")  # gate, comp, overdrive, delay, reverb
+    amp, cab = Boost(), Boost()
+    amp.category, cab.category = "amp", "cab"
+    chain.add(amp, chain.suggested_index(amp))
+    chain.add(cab, chain.suggested_index(cab))
+    cats = [p.category for p in chain]
+    assert cats.index("amp") == 3 and cats.index("cab") == 4
+    assert cats[-2:] == ["time", "time"]

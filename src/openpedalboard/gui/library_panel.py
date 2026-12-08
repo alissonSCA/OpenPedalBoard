@@ -94,6 +94,9 @@ class LibraryPanel(QWidget):
         for loader in registry.loaders():
             ok, reason = loader.is_available()
             mark = "✔" if ok else "✖"
+            if hasattr(loader, "short_status"):
+                lines.append(f"{mark} {loader.format_name} — {loader.short_status()}")
+                continue
             lines.append(f"{mark} {loader.format_name}" + ("" if ok else f" — {reason}"))
         status = QLabel("\n".join(lines))
         status.setWordWrap(True)

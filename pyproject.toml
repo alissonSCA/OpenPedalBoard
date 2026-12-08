@@ -27,8 +27,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Modelos NAM (.nam) usam o pacote oficial do Neural Amp Modeler (PyTorch).
-nam = ["neural-amp-modeler>=0.10", "torch>=2.0"]
 dev = ["pytest>=7", "ruff>=0.4"]
 
 [project.scripts]
@@ -41,6 +39,7 @@ openpedalboard-gui = "openpedalboard.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
+"openpedalboard.presets" = ["fabrica/*.opb.json"]
 openpedalboard = ["gui/icons/*.png"]
 
 [tool.pytest.ini_options]
