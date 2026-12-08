@@ -38,6 +38,9 @@ openpedalboard-gui = "openpedalboard.app:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"openpedalboard.presets" = ["fabrica/*.opb.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

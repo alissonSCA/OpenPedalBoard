@@ -25,6 +25,7 @@ from openpedalboard import __version__
 from openpedalboard.audio.engine import AudioEngine, AudioSettings
 from openpedalboard.core import library, preset
 from openpedalboard.core.chain import PedalChain
+from openpedalboard.core.factory import FactoryPreset, grouped_factory_presets
 from openpedalboard.core.profiles import PROFILES, apply_profile
 from openpedalboard.core.registry import CATEGORY_LABELS, registry
 from openpedalboard.gui.board_widget import BoardWidget
@@ -68,6 +69,7 @@ class MainWindow(QMainWindow):
         self.resize(1200, 560)
         self.qsettings = QSettings("OpenPedalBoard", "OpenPedalBoard")
         self.preset_path: Path | None = None
+        self.factory_title: str | None = None  # preset de fábrica carregado
         self.dirty = False
 
         self.chain = PedalChain()
@@ -121,6 +123,14 @@ class MainWindow(QMainWindow):
                      QKeySequence.StandardKey.SaveAs)
         m_file.addSeparator()
         self._action(m_file, "Sai&r", self.close, QKeySequence.StandardKey.Quit)
+
+        m_factory = bar.addMenu("P&resets")
+        for group, items in grouped_factory_presets().items():
+            submenu = m_factory.addMenu(group)
+            for item in items:
+                action = self._action(submenu, item.name,
+                                      lambda _=False, p=item: self.load_factory_preset(p))
+                action.setStatusTip(item.description)
 
         m_audio = bar.addMenu("Á&udio")
         self._action(m_audio, "&Entrada e saída…", self.configure_audio, "Ctrl+,")
@@ -286,6 +296,7 @@ class MainWindow(QMainWindow):
             return
         apply_profile(self.chain, name)
         self.preset_path = None
+        self.factory_title = None
         self.dirty = False
         self._update_title()
 
@@ -294,6 +305,7 @@ class MainWindow(QMainWindow):
         if self._confirm_discard():
             self.chain.clear()
             self.preset_path = None
+            self.factory_title = None
             self.dirty = False
             self._update_title()
 
@@ -315,6 +327,7 @@ class MainWindow(QMainWindow):
         if warnings:
             QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
         self.preset_path = Path(path)
+        self.factory_title = None
         self.qsettings.setValue("last_preset_dir", str(self.preset_path.parent))
         # preset antigo apontando para NAM/IR fora da biblioteca: copia agora,
         # enquanto o original ainda existe, e pede para salvar o preset.
@@ -326,6 +339,26 @@ class MainWindow(QMainWindow):
                 "Salve o preset (Ctrl+S) para usar as cópias.", 10000
             )
         self._update_title()
+
+    def load_factory_preset(self, item: FactoryPreset) -> None:
+        """Carrega um preset de fábrica. Salvar pede um novo arquivo (não sobrescreve)."""
+        if not self._confirm_discard():
+            return
+        try:
+            warnings = preset.load_preset(self.chain, item.path)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Erro ao abrir preset", str(exc))
+            return
+        if warnings:
+            QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
+        self.preset_path = None
+        self.factory_title = item.title
+        self.dirty = False
+        self._update_title()
+        tip = item.description
+        if item.amp_suggestion:
+            tip += f"  Sugestão de amp/IR: {item.amp_suggestion}"
+        self.statusBar().showMessage(tip, 15000)
 
     def save_preset(self) -> bool:
         if self.preset_path is None:
@@ -362,7 +395,7 @@ class MainWindow(QMainWindow):
         self._update_title()
 
     def _update_title(self) -> None:
-        name = self.preset_path.name if self.preset_path else "sem título"
+        name = self.preset_path.name if self.preset_path else (self.factory_title or "sem título")
         self.setWindowTitle(f"OpenPedalBoard — {name}{' *' if self.dirty else ''}")
 
     # ------------------------------------------------------------ Afinador

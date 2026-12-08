@@ -32,6 +32,11 @@ Também serve para **baixo, violão, voz e teclado**.
 - **Cadeias prontas por instrumento**: Guitarra, Baixo, Violão, Voz e Teclado.
 - **Presets** em JSON (`.opb.json`), incluindo caminho dos arquivos NAM/IR/VST3 e o
   estado interno dos plugins VST3.
+- **Presets de fábrica** (menu **Presets**): 24 boards inspirados em estilos de
+  artistas (Guns N' Roses, Coldplay, Oasis, Red Hot Chili Peppers, Metallica,
+  Nightwish, Nirvana e Pop rock), cada um com *Clean*, *Drive base* e *Drive solo*.
+  Usam só pedais embutidos, então funcionam sem nenhum arquivo extra. Veja
+  [Presets de fábrica](#presets-de-fábrica).
 - **Afinador cromático** (`Ctrl+T` ou botão **♪ Afinador**): nota, agulha em cents e
   LEDs, referência A4 ajustável (415–466 Hz). Como um pedal afinador, silencia a saída
   enquanto você afina (opção *Mudo ao afinar*). Detecta de B0 (baixo de 5 cordas) a
@@ -128,6 +133,7 @@ openpedalboard --list-devices  # lista dispositivos de áudio
 openpedalboard --check         # verifica dependências
 openpedalboard --render saida.wav [--input entrada.wav] [--profile Baixo | --preset x.opb.json]
 openpedalboard --preset meu.opb.json
+openpedalboard --list-presets  # presets de fábrica (use o nome em --preset)
 python -m openpedalboard       # alternativa
 ```
 
@@ -137,6 +143,27 @@ python -m openpedalboard       # alternativa
 3. Ajuste o **Ganho** de entrada até o medidor IN ficar no verde/amarelo.
 4. Monte o board: escolha o **Instrumento** na barra de ferramentas ou arraste pedais
    da biblioteca.
+
+### Presets de fábrica
+
+Menu **Presets → (estilo) → Clean / Drive base / Drive solo**. A barra de status mostra
+a ideia do timbre e qual captura NAM + IR combina com ele, se você quiser trocar o
+Overdrive/Fuzz por um amp de verdade. Salvar (`Ctrl+S`) depois de mexer pede um novo
+arquivo, então os presets de fábrica nunca são sobrescritos.
+
+Todos começam com **Low Cut + Noise Gate** para segurar zumbido de 60 Hz. Se ainda
+ouvir zumbido quando para de tocar, suba o *Threshold* do gate; se o fim das notas
+estiver sendo cortado, abaixe. Os volumes foram igualados (o *Drive solo* fica ~2 dB
+acima da base). São timbres *inspirados* em estilos, não cópias de equipamentos.
+
+```bash
+openpedalboard --list-presets
+openpedalboard --preset "metallica drive base"                 # abre já com o preset
+openpedalboard --render solo.wav --preset "guns drive solo"    # testa sem placa de som
+```
+
+Para ajustar os 24 arquivos de uma vez, edite a tabela em
+`tools/gerar_presets_fabrica.py` e rode `python tools/gerar_presets_fabrica.py`.
 
 ### Baixa latência no Linux
 
