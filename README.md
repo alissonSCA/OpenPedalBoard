@@ -30,6 +30,11 @@ Também serve para **baixo, violão, voz e teclado**.
 - **Cadeias prontas por instrumento**: Guitarra, Baixo, Violão, Voz e Teclado.
 - **Presets** em JSON (`.opb.json`), incluindo caminho dos arquivos NAM/IR/VST3 e o
   estado interno dos plugins VST3.
+- **Afinador cromático** (`Ctrl+T` ou botão **♪ Afinador**): nota, agulha em cents e
+  LEDs, referência A4 ajustável (415–466 Hz). Como um pedal afinador, silencia a saída
+  enquanto você afina (opção *Mudo ao afinar*). Detecta de B0 (baixo de 5 cordas) a
+  ~1,5 kHz, então serve para guitarra, baixo, violão, voz e teclado.
+  Para testar sem guitarra: `openpedalboard --tune` (ou `--tune arquivo.wav`).
 - Medidores de entrada/saída, ganho de entrada, volume master, latência, uso de CPU e xruns.
 
 ## Instalação

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from openpedalboard.audio.tuner import Tuner
 from openpedalboard.core.chain import PedalChain
 
 log = logging.getLogger(__name__)
@@ -40,6 +41,11 @@ class AudioEngine:
         self.input_gain = 1.0
         self.master_gain = 1.0
         self.muted = False
+        # Afinador: lê a entrada (antes dos pedais). Com ``tuner_mute`` a saída
+        # fica muda enquanto afina, como um pedal afinador de verdade.
+        self.tuner = Tuner(self.settings.sample_rate)
+        self.tuner_active = False
+        self.tuner_mute = True
         self.input_peak = 0.0
         self.output_peak = 0.0
         self.xruns = 0
@@ -67,6 +73,7 @@ class AudioEngine:
         in_channels = s.input_channel + (2 if s.stereo_input else 1)
         self.chain.prepare(s.sample_rate, s.block_size)
         self.chain.reset()
+        self.tuner.set_sample_rate(s.sample_rate)
         self.stream = sd.Stream(
             device=(s.input_device, s.output_device),
             channels=(in_channels, s.output_channels),
@@ -101,10 +108,14 @@ class AudioEngine:
         x *= self.input_gain
         self.input_peak = max(self.input_peak * 0.9, float(np.max(np.abs(x))) if x.size else 0.0)
 
-        y = self.chain.process(x)
-        y = np.nan_to_num(y, copy=False) * self.master_gain
-        if self.muted:
-            y = np.zeros_like(y)
+        tuning = self.tuner_active
+        if tuning:
+            self.tuner.feed(x[0])
+        if self.muted or (tuning and self.tuner_mute):
+            y = np.zeros_like(x)
+        else:
+            y = self.chain.process(x)
+            y = np.nan_to_num(y, copy=False) * self.master_gain
         np.clip(y, -1.0, 1.0, out=y)
         self.output_peak = max(self.output_peak * 0.9, float(np.max(np.abs(y))) if y.size else 0.0)
 
