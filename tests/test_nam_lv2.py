@@ -68,5 +68,5 @@ def test_native_nam_survives_rate_change_and_preset(tmp_path):
 def test_bad_model_raises(tmp_path):
     bad = tmp_path / "ruim.nam"
     bad.write_text(json.dumps({"architecture": "Nada", "config": {}, "weights": []}))
-    with pytest.raises(Exception):
+    with pytest.raises(RuntimeError, match="não conseguiu carregar"):
         registry.load_file(bad)
