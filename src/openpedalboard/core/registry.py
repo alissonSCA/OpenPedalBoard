@@ -51,6 +51,10 @@ class PluginLoader(ABC):
     def load(self, path: str | Path) -> Pedal:
         """Cria um pedal a partir do arquivo."""
 
+    def load_state(self, state: dict[str, Any]) -> Pedal:
+        """Recria o pedal a partir do ``state`` salvo no preset."""
+        return self.load(state["path"])
+
     def file_filter(self) -> str:
         patterns = " ".join(f"*{ext}" for ext in self.extensions)
         return f"{self.format_name} ({patterns})"
@@ -112,11 +116,11 @@ class PedalRegistry:
     def pedal_from_dict(self, data: dict[str, Any]) -> Pedal:
         """Recria um pedal salvo em preset (inclusive pedais baseados em arquivo)."""
         type_id = data["type"]
-        path = data.get("state", {}).get("path")
-        if path:
+        state = data.get("state", {})
+        if state.get("path") or state.get("uri"):
             for loader in self._loaders:
                 if loader.pedal_type == type_id:
-                    pedal = loader.load(path)
+                    pedal = loader.load_state(state)
                     break
             else:
                 raise KeyError(f"Nenhum loader para o tipo {type_id}")

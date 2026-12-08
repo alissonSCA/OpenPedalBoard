@@ -48,7 +48,6 @@ def test_boost_changes_level():
     assert np.max(np.abs(y)) == pytest.approx(0.1 * 10 ** (6 / 20), rel=0.02)
 
 
-def test_lv2_loader_is_placeholder():
+def test_lv2_loader_registered():
     loader = next(l for l in registry.loaders() if l.format_name == "Plugin LV2")
-    ok, _ = loader.is_available()
-    assert not ok
+    assert loader.pedal_type == "lv2"
