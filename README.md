@@ -22,7 +22,9 @@ Também serve para **baixo, violão, voz e teclado**.
   Chorus, Phaser, Tremolo, Delay e Reverb.
 - **Importação de pedais e plugins abertos**:
   - **NAM** (`.nam`) — modelos do [Neural Amp Modeler](https://www.neuralampmodeler.com/)
-    para amplificadores e drives (dependência opcional, veja abaixo).
+    para amplificadores e drives, rodando no motor nativo em C++ do plugin
+    [neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2)
+    (veja abaixo).
   - **IR de gabinete** (`.wav`, `.flac`, `.aiff`) — convolução com low/high cut.
   - **VST3** — qualquer plugin VST3 de efeito, com knobs automáticos e editor nativo.
   - **LV2** — plugins instalados no sistema (Linux), com busca e knobs automáticos
@@ -51,7 +53,7 @@ cd OpenPedalBoard
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .            # app básico
-pip install -e ".[nam]"     # opcional: suporte a modelos NAM (instala PyTorch, ~1 GB)
+# opcional: modelos NAM com o motor nativo (C++), veja "Modelos NAM e IRs"
 ```
 
 Fedora: `sudo dnf install portaudio`. Arch: `sudo pacman -S portaudio`.
@@ -114,7 +116,8 @@ o canal da guitarra e a saída. Clique em **⏻** e ajuste o **Ganho**.
 
 - LV2: `sudo apt install swh-lv2 x42-plugins guitarix-lv2` e depois
   **Adicionar plugin LV2…** (`Ctrl+L`).
-- NAM: `pip install -e ".[nam]"`, baixe um `.nam` e use **Importar NAM / IR…**.
+- NAM: instale o plugin `neural-amp-modeler-lv2` (seção "Modelos NAM e IRs"), baixe um
+  `.nam` e use **Importar NAM / IR…** (`Ctrl+I`).
 - VST3: **Importar plugin VST3…** e escolha a pasta `.vst3`.
 
 ## Uso
@@ -151,12 +154,31 @@ aumentando na barra de status), aumente o buffer.
 ### Modelos NAM e IRs
 
 Baixe modelos em [ToneHunt](https://tonehunt.org) / [TONE3000](https://www.tone3000.com)
-e use **Importar NAM / IR…**. Dicas:
+e use **Importar NAM / IR…** (`Ctrl+I`).
 
-- O NAM em Python usa PyTorch; modelos *standard* podem pesar na CPU. Prefira modelos
-  *lite* / *feather* ou buffers maiores.
-- Alternativa de alto desempenho: instale o plugin **NeuralAmpModeler VST3** e
-  carregue-o com **Importar plugin VST3…**.
+Os modelos rodam no motor nativo em C++ do plugin
+[neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2),
+hospedado pelo app (o `.nam` é passado ao plugin, como fazem Ardour/Carla/Reaper).
+Um modelo *standard* usa cerca de 7% de um núcleo a 48 kHz. Para instalar (Linux):
+
+```bash
+sudo apt install build-essential cmake git python3-lilv liblilv-dev
+git clone --recurse-submodules -j4 https://github.com/mikeoliphant/neural-amp-modeler-lv2
+cd neural-amp-modeler-lv2/build
+cmake .. -DCMAKE_BUILD_TYPE=Release -DUSE_NATIVE_ARCH=ON
+make -j4
+mkdir -p ~/.lv2 && cp -r neural_amp_modeler.lv2 ~/.lv2/
+openpedalboard --check     # deve mostrar "✔ motor nativo C++ (neural-amp-modeler-lv2)"
+```
+
+O plugin não aparece em **Adicionar plugin LV2…** como efeito comum, porque precisa de
+um modelo: use sempre o `Ctrl+I`. Suporta modelos WaveNet (standard, lite, feather,
+nano, A2) e LSTM.
+
+Dicas:
+
+- Rode o áudio na taxa em que o modelo foi treinado (quase sempre 48 kHz); o plugin
+  não faz reamostragem.
 - Coloque um **Cab IR** depois do NAM quando o modelo for só do amplificador (sem caixa).
 - Ao importar, o `.nam` ou o IR é **copiado para a biblioteca do app**, e o pedal e os
   presets passam a usar a cópia. Pode apagar o original (ex.: da pasta Downloads) sem
@@ -191,8 +213,9 @@ src/openpedalboard/
 ├── pedals/
 │   ├── base.py           # PedalboardPedal: base para efeitos do Spotify pedalboard
 │   ├── builtin.py        # pedais embutidos
-│   ├── external.py       # NAM, IR e VST3
-│   └── lv2.py            # host LV2 (lilv + urid:map em ctypes)
+│   ├── external.py       # loader de NAM, IR e VST3
+│   ├── nam_lv2.py        # NAM nativo: hospeda o neural-amp-modeler-lv2
+│   └── lv2.py            # host LV2 (lilv + urid:map, worker e options em ctypes)
 ├── render.py             # processamento offline (--render)
 ├── diagnostics.py        # --check
 └── gui/                  # PySide6
@@ -249,7 +272,7 @@ pytest
 - [ ] Looper
 - [ ] Bancos de presets e troca por MIDI (pedaleira controladora)
 - [ ] Processamento estéreo completo (chorus/reverb estéreo para teclado)
-- [ ] NAM em C++ (binding) para reduzir uso de CPU
+- [x] NAM em C++ (via plugin neural-amp-modeler-lv2)
 - [ ] Pacotes Flatpak / AppImage
 
 ## Licença

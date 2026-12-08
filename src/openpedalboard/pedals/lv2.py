@@ -7,8 +7,10 @@ No Linux, instale os bindings e alguns plugins, por exemplo::
 O módulo ``lilv`` do sistema é usado mesmo dentro de um virtualenv.
 
 Limitações atuais: sem interface gráfica nativa do plugin (os knobs são
-gerados a partir das portas de controle) e sem suporte às features
-``worker``/``options``/``state``. Portas MIDI/atom recebem buffers vazios.
+gerados a partir das portas de controle) e sem a feature ``state``. As
+features ``worker`` e ``options`` são suportadas. Portas atom de entrada
+recebem sequências vazias, exceto quando o pedal envia um evento (ex.: o
+``patch:Set`` que carrega o modelo no plugin do NAM).
 """
 
 from __future__ import annotations
@@ -16,6 +18,8 @@ from __future__ import annotations
 import ctypes
 import glob
 import importlib.util
+import queue
+import struct
 import sys
 import threading
 from dataclasses import dataclass
@@ -38,10 +42,90 @@ ATOM_SEQUENCE = "http://lv2plug.in/ns/ext/atom#Sequence"
 ATOM_CHUNK = "http://lv2plug.in/ns/ext/atom#Chunk"
 PORT_LOG = "http://lv2plug.in/ns/ext/port-props#logarithmic"
 PORT_NOT_ON_GUI = "http://lv2plug.in/ns/ext/port-props#notOnGUI"
+WORKER_SCHEDULE = "http://lv2plug.in/ns/ext/worker#schedule"
+WORKER_INTERFACE = "http://lv2plug.in/ns/ext/worker#interface"
+OPTIONS_OPTIONS = "http://lv2plug.in/ns/ext/options#options"
+MAX_BLOCK = "http://lv2plug.in/ns/ext/buf-size#maxBlockLength"
+NOMINAL_BLOCK = "http://lv2plug.in/ns/ext/buf-size#nominalBlockLength"
+ATOM_INT = "http://lv2plug.in/ns/ext/atom#Int"
+ATOM_OBJECT = "http://lv2plug.in/ns/ext/atom#Object"
+ATOM_URID = "http://lv2plug.in/ns/ext/atom#URID"
+ATOM_PATH = "http://lv2plug.in/ns/ext/atom#Path"
+PATCH_SET = "http://lv2plug.in/ns/ext/patch#Set"
+PATCH_PROPERTY = "http://lv2plug.in/ns/ext/patch#property"
+PATCH_VALUE = "http://lv2plug.in/ns/ext/patch#value"
 
 # Features que sabemos fornecer (sem dados ou com dados próprios)
-SUPPORTED_FEATURES = {URID_MAP, BOUNDED_BLOCK, LV2_CORE + "isLive", LV2_CORE + "inPlaceBroken",
-                      LV2_CORE + "hardRTCapable"}
+SUPPORTED_FEATURES = {URID_MAP, BOUNDED_BLOCK, WORKER_SCHEDULE, OPTIONS_OPTIONS,
+                      LV2_CORE + "isLive", LV2_CORE + "inPlaceBroken", LV2_CORE + "hardRTCapable"}
+
+# --- Estruturas C das extensões worker e options ----------------------------
+_WORKER_RESPOND = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p)
+_SCHEDULE_WORK = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p)
+
+
+class _WorkerSchedule(ctypes.Structure):
+    _fields_ = [("handle", ctypes.c_void_p), ("schedule_work", _SCHEDULE_WORK)]
+
+
+class _WorkerInterface(ctypes.Structure):
+    _fields_ = [
+        ("work", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, _WORKER_RESPOND, ctypes.c_void_p,
+                                  ctypes.c_uint32, ctypes.c_void_p)),
+        ("work_response", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32,
+                                           ctypes.c_void_p)),
+        ("end_run", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p)),
+    ]
+
+
+class _OptionsOption(ctypes.Structure):
+    _fields_ = [("context", ctypes.c_int), ("subject", ctypes.c_uint32),
+                ("key", ctypes.c_uint32), ("size", ctypes.c_uint32),
+                ("type", ctypes.c_uint32), ("value", ctypes.c_void_p)]
+
+
+def _pad8(n: int) -> int:
+    return (n + 7) & ~7
+
+
+def forge_patch_set(host: LV2Host, property_uri: str, path: str) -> bytes:
+    """Monta uma ``atom:Sequence`` com um único evento ``patch:Set`` de um ``atom:Path``.
+
+    É o que hosts como Carla/Ardour/Reaper enviam quando o usuário escolhe um
+    arquivo num parâmetro ``atom:Path`` (ex.: o modelo do plugin NAM).
+    """
+    m = host.map_uri
+    path_bytes = path.encode("utf-8") + b"\0"
+    prop1 = struct.pack("<IIIII", m(PATCH_PROPERTY), 0, 4, m(ATOM_URID), m(property_uri))
+    prop1 += b"\0" * (_pad8(len(prop1)) - len(prop1))
+    prop2 = struct.pack("<IIII", m(PATCH_VALUE), 0, len(path_bytes), m(ATOM_PATH)) + path_bytes
+    prop2 += b"\0" * (_pad8(len(prop2)) - len(prop2))
+    obj_body = struct.pack("<II", 0, m(PATCH_SET)) + prop1 + prop2
+    event = struct.pack("<qII", 0, len(obj_body), m(ATOM_OBJECT)) + obj_body
+    seq_body = struct.pack("<II", 0, 0) + event
+    return struct.pack("<II", len(seq_body), m(ATOM_SEQUENCE)) + seq_body
+
+
+def read_patch_paths(host: LV2Host, buffer: np.ndarray) -> list[str]:
+    """Extrai os valores ``atom:Path`` dos ``patch:Set`` de uma sequência de saída."""
+    raw = buffer.tobytes()
+    size, _type = struct.unpack_from("<II", raw, 0)
+    end = min(8 + size, len(raw))
+    pos, found = 16, []  # pula cabeçalho do atom + corpo da sequência (unit, pad)
+    obj_type, path_type = host.map_uri(ATOM_OBJECT), host.map_uri(ATOM_PATH)
+    value_key = host.map_uri(PATCH_VALUE)
+    while pos + 16 <= end:
+        _frames, ev_size, ev_type = struct.unpack_from("<qII", raw, pos)
+        body = pos + 16
+        if ev_type == obj_type:
+            p = body + 8
+            while p + 16 <= body + ev_size:
+                key, _ctx, v_size, v_type = struct.unpack_from("<IIII", raw, p)
+                if key == value_key and v_type == path_type:
+                    found.append(raw[p + 16 : p + 16 + v_size].split(b"\0", 1)[0].decode("utf-8"))
+                p += 16 + _pad8(v_size)
+        pos = body + _pad8(ev_size)
+    return found
 
 _lilv_module = None
 _lilv_error = ""
@@ -231,6 +315,8 @@ class LV2Pedal(Pedal):
             raise RuntimeError(f"Plugin LV2 não suportado: {reason}")
         self._scan_ports()
         self.instance = None
+        self._work_jobs: queue.Queue = queue.Queue()
+        self._work_thread: threading.Thread | None = None
         self._capacity = 0
         super().__init__()
         self.name = str(self.plugin.get_name())
@@ -288,14 +374,51 @@ class LV2Pedal(Pedal):
                 return
 
     # --- Instância ------------------------------------------------------------
+    def _build_instance_features(self, capacity: int):
+        """Features por instância: as do host + ``worker:schedule`` + ``options``."""
+        host = self.host
+        self._work_queue: list[bytes] = []
+        self._responses: list[bytes] = []
+
+        def _schedule(_handle, size, data):
+            self._work_queue.append(ctypes.string_at(data, size))
+            return 0  # LV2_WORKER_SUCCESS
+
+        self._schedule_cb = _SCHEDULE_WORK(_schedule)
+        self._schedule = _WorkerSchedule(None, self._schedule_cb)
+        self._block_values = (ctypes.c_int32 * 2)(capacity, min(capacity, max(self.block_size, 1)))
+        int_t = host.map_uri(ATOM_INT)
+        addr = ctypes.addressof(self._block_values)
+        self._options = (_OptionsOption * 3)(
+            _OptionsOption(0, 0, host.map_uri(MAX_BLOCK), 4, int_t, addr),
+            _OptionsOption(0, 0, host.map_uri(NOMINAL_BLOCK), 4, int_t, addr + 4),
+            _OptionsOption(0, 0, 0, 0, 0, None),
+        )
+        lilv = host.lilv
+        self._feature_structs = list(host._feature_structs) + [
+            lilv.LV2_Feature(WORKER_SCHEDULE.encode(),
+                             ctypes.cast(ctypes.pointer(self._schedule), ctypes.c_void_p)),
+            lilv.LV2_Feature(OPTIONS_OPTIONS.encode(), ctypes.cast(self._options, ctypes.c_void_p)),
+        ]
+        arr_type = ctypes.POINTER(lilv.LV2_Feature) * (len(self._feature_structs) + 1)
+        return arr_type(*[ctypes.pointer(f) for f in self._feature_structs], None)
+
     def _instantiate(self, sample_rate: float, capacity: int) -> None:
         if self.instance is not None:
+            self._work_jobs.join()  # nada do worker pode usar a instância antiga
             self.instance.deactivate()
-        instance = self.host.lilv.Instance(self.plugin, float(sample_rate), self.host.features)
+        self._features = self._build_instance_features(capacity)
+        instance = self.host.lilv.Instance(self.plugin, float(sample_rate), self._features)
         if not instance.instance:
             raise RuntimeError(f"Falha ao instanciar {self.uri}")
         self.instance = instance
         self._instance_rate = float(sample_rate)
+        self._worker = None
+        ptr = instance.get_extension_data(WORKER_INTERFACE)
+        if ptr:
+            self._worker = ctypes.cast(ptr, ctypes.POINTER(_WorkerInterface)).contents
+            self._respond_cb = _WORKER_RESPOND(self._respond)
+        self._pending_events: dict[int, bytes] = {}
         self._allocate(capacity)
         instance.activate()
 
@@ -328,22 +451,82 @@ class LV2Pedal(Pedal):
             self.instance.deactivate()
             self.instance.activate()
 
-    def _process(self, audio: np.ndarray) -> np.ndarray:
-        n = audio.shape[-1]
-        if n > self._capacity:
-            self._allocate(n)
-        channels = audio.shape[0]
-        for i, port in enumerate(self.audio_in):
-            port.buffer[:n] = audio[i % channels]
+    # --- Worker (trabalho pesado fora da thread de áudio) ----------------------
+    def _respond(self, _handle, size, data):
+        self._responses.append(ctypes.string_at(data, size))
+        return 0
+
+    def _do_work(self, worker, handle, items: list[bytes]) -> None:
+        for item in items:
+            buf = ctypes.create_string_buffer(item, len(item))
+            worker.work(handle, self._respond_cb, None, len(item), buf)
+
+    def _worker_loop(self) -> None:
+        while True:
+            job = self._work_jobs.get()
+            try:
+                self._do_work(*job)
+            except Exception:  # noqa: BLE001
+                pass
+            finally:
+                self._work_jobs.task_done()
+
+    def _after_run(self, synchronous: bool = False) -> None:
+        """Entrega respostas do worker e despacha trabalhos agendados no ``run()``."""
+        if self._worker is None:
+            return
+        handle = self.instance.get_handle()
+        while self._responses:
+            item = self._responses.pop(0)
+            buf = ctypes.create_string_buffer(item, len(item))
+            self._worker.work_response(handle, len(item), buf)
+        if self._worker.end_run:
+            self._worker.end_run(handle)
+        if self._work_queue:
+            items, self._work_queue[:] = list(self._work_queue), []
+            if synchronous:
+                self._do_work(self._worker, handle, items)
+            else:
+                if self._work_thread is None:
+                    self._work_thread = threading.Thread(target=self._worker_loop, daemon=True,
+                                                         name=f"lv2-worker-{self.uid}")
+                    self._work_thread.start()
+                self._work_jobs.put((self._worker, handle, items))
+
+    def send_event(self, port_symbol: str, sequence: bytes) -> None:
+        """Envia uma ``atom:Sequence`` pronta para a porta atom de entrada no próximo ``run()``."""
+        port = next(p for p in self.ports if p.kind == "atom" and p.is_input
+                    and p.symbol == port_symbol)
+        if len(sequence) > ATOM_CAPACITY:
+            raise ValueError("evento grande demais para o buffer atom")
+        self._pending_events[port.index] = sequence
+
+    def _run(self, n: int, synchronous: bool = False) -> None:
         seq_type = self.host.map_uri(ATOM_SEQUENCE)
         chunk_type = self.host.map_uri(ATOM_CHUNK)
         for port in self.ports:
             if port.kind == "atom":
                 if port.is_input:
-                    port.buffer[0], port.buffer[1] = 8, seq_type
+                    event = self._pending_events.pop(port.index, None)
+                    if event is not None:
+                        port.buffer.view(np.uint8)[: len(event)] = np.frombuffer(event, np.uint8)
+                    else:
+                        port.buffer[0], port.buffer[1] = 8, seq_type
                 else:
                     port.buffer[0], port.buffer[1] = ATOM_CAPACITY - 8, chunk_type
         self.instance.run(n)
+        self._after_run(synchronous)
+
+    def _process(self, audio: np.ndarray) -> np.ndarray:
+        n = audio.shape[-1]
+        if n > self._capacity:  # bloco maior que o anunciado ao plugin: processa em partes
+            step = self._capacity
+            return np.concatenate([self._process(audio[:, i : i + step])
+                                   for i in range(0, n, step)], axis=1)
+        channels = audio.shape[0]
+        for i, port in enumerate(self.audio_in):
+            port.buffer[:n] = audio[i % channels]
+        self._run(n)
         return np.stack([p.buffer[:n].copy() for p in self.audio_out])
 
     # --- Serialização ---------------------------------------------------------

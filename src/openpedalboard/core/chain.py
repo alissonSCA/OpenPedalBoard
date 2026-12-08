@@ -9,6 +9,10 @@ import numpy as np
 
 from openpedalboard.core.pedal import Pedal
 
+# Ordem usual num pedalboard de guitarra: dinâmica/drive -> amp -> caixa -> modulação -> tempo
+SIGNAL_ORDER = {"dynamics": 0, "utility": 0, "drive": 1, "eq": 1, "amp": 2, "cab": 3,
+                "modulation": 4, "time": 5}
+
 
 class PedalChain:
     """Lista ordenada de pedais.
@@ -45,6 +49,20 @@ class PedalChain:
                 self._pedals.insert(max(0, index), pedal)
         self._changed()
         return pedal
+
+    def suggested_index(self, pedal: Pedal) -> int:
+        """Posição natural do pedal: amp antes de modulação/delay/reverb, caixa logo após o amp.
+
+        Categorias sem ordem definida (plugins) vão para o fim.
+        """
+        rank = SIGNAL_ORDER.get(pedal.category)
+        if rank is None:
+            return len(self._pedals)
+        index = 0
+        for i, other in enumerate(self._pedals):
+            if SIGNAL_ORDER.get(other.category, -1) <= rank:
+                index = i + 1
+        return index
 
     def remove(self, pedal: Pedal) -> None:
         with self._lock:
