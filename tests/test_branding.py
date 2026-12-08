@@ -34,3 +34,21 @@ def test_install_and_uninstall(tmp_path):
     removed = branding.uninstall_desktop(tmp_path)
     assert len(removed) == len(branding.ICON_SIZES) + 1
     assert not entry.exists()
+
+
+def test_ensure_desktop_entry(tmp_path, monkeypatch):
+    monkeypatch.delenv("OPENPEDALBOARD_NO_DESKTOP", raising=False)
+    monkeypatch.setattr(branding.sys, "platform", "linux")
+    assert branding.ensure_desktop_entry(tmp_path) is True
+    assert branding.ensure_desktop_entry(tmp_path) is False  # já está em dia
+    entry = tmp_path / "applications" / f"{branding.APP_ID}.desktop"
+    entry.write_text("[Desktop Entry]\nExec=/caminho/antigo\n")
+    assert branding.ensure_desktop_entry(tmp_path) is True  # venv mudou: reescreve
+    assert "Exec=/caminho/antigo" not in entry.read_text()
+
+
+def test_ensure_desktop_entry_opt_out(tmp_path, monkeypatch):
+    monkeypatch.setattr(branding.sys, "platform", "linux")
+    monkeypatch.setenv("OPENPEDALBOARD_NO_DESKTOP", "1")
+    assert branding.ensure_desktop_entry(tmp_path) is False
+    assert not (tmp_path / "applications").exists()

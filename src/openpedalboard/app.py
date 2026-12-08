@@ -151,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     from openpedalboard.gui.main_window import MainWindow
     from openpedalboard.gui.style import APP_STYLESHEET
 
+    branding.ensure_desktop_entry()  # antes da janela: a dock casa app_id ↔ .desktop
     app = QApplication(sys.argv[:1])
     app.setApplicationName("OpenPedalBoard")
     app.setDesktopFileName(branding.APP_ID)  # Wayland: associa a janela ao .desktop
