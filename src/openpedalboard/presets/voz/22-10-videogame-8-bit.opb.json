@@ -1,0 +1,78 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Voz: engraçados – Videogame 8-bit",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 90.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -50.0,
+        "release_ms": 150.0
+      },
+      "state": {}
+    },
+    {
+      "type": "pitch_shifter",
+      "name": "Pitch Shifter",
+      "enabled": true,
+      "params": {
+        "semitones": 5.0,
+        "window_ms": 25.0,
+        "mix": 1
+      },
+      "state": {}
+    },
+    {
+      "type": "bitcrusher",
+      "name": "Bitcrusher",
+      "enabled": true,
+      "params": {
+        "bits": 4.0,
+        "downsample": 8.0,
+        "mix": 1
+      },
+      "state": {}
+    },
+    {
+      "type": "lowpass",
+      "name": "High Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 6000.0
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Volume",
+      "enabled": true,
+      "params": {
+        "gain_db": -4.9
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Voz: engraçados",
+  "description": "Personagem de jogo antigo: 4 bits, taxa de amostragem baixa e um tom acima."
+}

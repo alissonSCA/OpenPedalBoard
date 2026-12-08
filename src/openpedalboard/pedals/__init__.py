@@ -7,4 +7,5 @@ from openpedalboard.pedals import (  # noqa: F401  (registro por efeito colatera
     builtin,
     external,
     lv2,
+    special,
 )

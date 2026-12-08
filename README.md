@@ -35,6 +35,10 @@ Também serve para **baixo, violão, voz e teclado**.
   Nightwish, Nirvana e Pop rock), cada um com *Clean*, *Drive base* e *Drive solo*.
   Usam só pedais embutidos, então funcionam sem nenhum arquivo extra. Veja
   [Presets de fábrica](#presets-de-fábrica).
+- **Efeitos de voz** (menu **Presets → Voz: úteis / Voz: engraçados**): podcast,
+  reunião limpa, telefone, megafone… e esquilo, monstro, robô, alienígena, demônio e
+  outros. Feitos para usar ao vivo, inclusive em chamadas de vídeo. Veja
+  [Efeitos de voz](#efeitos-de-voz).
 - **Afinador cromático** (`Ctrl+T` ou botão **♪ Afinador**): nota, agulha em cents e
   LEDs, referência A4 ajustável (415–466 Hz). Como um pedal afinador, silencia a saída
   enquanto você afina (opção *Mudo ao afinar*). Detecta de B0 (baixo de 5 cordas) a
@@ -162,6 +166,39 @@ openpedalboard --render solo.wav --preset "guns drive solo"    # testa sem placa
 Para ajustar os 24 arquivos de uma vez, edite a tabela em
 `tools/gerar_presets_fabrica.py` e rode `python tools/gerar_presets_fabrica.py`.
 
+### Efeitos de voz
+
+Menu **Presets → Voz: úteis** e **Voz: engraçados** (abaixo dos presets de guitarra).
+
+| Voz: úteis | | Voz: engraçados | |
+|---|---|---|---|
+| Podcast / rádio | voz de locutor | Esquilo (gás hélio) | +9 semitons |
+| Reunião limpa | corta ruído nas pausas | Monstro | −8 semitons, rosnado |
+| Voz quente (canto) | comp + slapback + sala | Robô | ring mod 55 Hz + bits a menos |
+| Locutor de estádio | eco + reverb enorme | Alienígena | pitch + ring mod + phaser |
+| Telefone | 400 Hz–3,4 kHz | Demônio | você + você uma oitava abaixo |
+| Walkie-talkie | faixa estreita + chiado | Eco no cânion | delay longo |
+| Megafone | médios + distorção | Embaixo d'água · Bêbado · Fantasma · Videogame 8-bit | |
+
+Todos começam com **Low Cut + Noise Gate** (ronco e ruído de fundo) e terminam com
+**Volume + Limiter**, com volumes igualados: dá para trocar de efeito no meio da
+conversa sem susto. Nenhum usa pedal de latência alta: o *Pitch Shifter* atrasa em
+média metade da janela (12–25 ms nesses presets) e o resto é praticamente
+instantâneo. O *Noise Gate* não é um redutor de ruído "inteligente": ele só fecha
+quando você para de falar, então ajuste o *Threshold* ao seu microfone.
+
+Pedais novos (categoria **Especiais**), que também servem na guitarra:
+**Pitch Shifter** (−24 a +24 semitons, com *Mix* para harmonia), **Vibrato**,
+**Ring Mod**, **Bitcrusher** e **High Cut** (passa-baixas, em *Equalização*).
+
+```bash
+openpedalboard --preset "esquilo"                                   # abre já com o efeito
+openpedalboard --render robo.wav --input minha-voz.wav --preset robo  # testa sem placa
+```
+
+Para mudar os presets de voz, edite a tabela em `tools/gerar_presets_voz.py` e rode
+`python tools/gerar_presets_voz.py`.
+
 ### Baixa latência no Linux
 
 Com **PipeWire** (padrão nas distros atuais), rode pelo wrapper JACK e escolha
@@ -204,6 +241,7 @@ src/openpedalboard/
 ├── pedals/
 │   ├── base.py           # PedalboardPedal: base para efeitos do Spotify pedalboard
 │   ├── builtin.py        # pedais embutidos
+│   ├── special.py        # pitch shifter, vibrato, ring mod, bitcrusher, high cut
 │   ├── external.py       # NAM, IR e VST3
 │   └── lv2.py            # host LV2 (lilv + urid:map em ctypes)
 ├── render.py             # processamento offline (--render)

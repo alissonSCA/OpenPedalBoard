@@ -1,0 +1,72 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Voz: úteis – Podcast / rádio",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 90.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -50.0,
+        "release_ms": 150.0
+      },
+      "state": {}
+    },
+    {
+      "type": "compressor",
+      "name": "Compressor",
+      "enabled": true,
+      "params": {
+        "threshold_db": -26.0,
+        "ratio": 4.0,
+        "attack_ms": 5.0,
+        "release_ms": 120.0,
+        "makeup_db": 0.0
+      },
+      "state": {}
+    },
+    {
+      "type": "eq3",
+      "name": "EQ 3 Bandas",
+      "enabled": true,
+      "params": {
+        "low_db": 3.0,
+        "mid_db": -2.0,
+        "mid_hz": 400.0,
+        "high_db": 3.0
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Volume",
+      "enabled": true,
+      "params": {
+        "gain_db": 3.7
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Voz: úteis",
+  "description": "Voz de locutor: corpo nos graves, compressão firme e presença nos agudos."
+}

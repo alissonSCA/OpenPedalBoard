@@ -1,0 +1,92 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Voz: engraçados – Monstro",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 90.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -50.0,
+        "release_ms": 150.0
+      },
+      "state": {}
+    },
+    {
+      "type": "pitch_shifter",
+      "name": "Pitch Shifter",
+      "enabled": true,
+      "params": {
+        "semitones": -8.0,
+        "window_ms": 50.0,
+        "mix": 1
+      },
+      "state": {}
+    },
+    {
+      "type": "eq3",
+      "name": "EQ 3 Bandas",
+      "enabled": true,
+      "params": {
+        "low_db": 5.0,
+        "mid_db": -2.0,
+        "mid_hz": 600.0,
+        "high_db": -2.0
+      },
+      "state": {}
+    },
+    {
+      "type": "overdrive",
+      "name": "Overdrive",
+      "enabled": true,
+      "params": {
+        "drive_db": 6.0,
+        "tone_hz": 3000.0,
+        "level_db": -4.0
+      },
+      "state": {}
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.6,
+        "damping": 0.4,
+        "mix": 0.2
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Volume",
+      "enabled": true,
+      "params": {
+        "gain_db": -7.0
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Voz: engraçados",
+  "description": "Voz grossa e cavernosa (−8 semitons) com um pouco de rosnado."
+}

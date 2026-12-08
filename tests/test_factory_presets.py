@@ -7,6 +7,7 @@ from openpedalboard.app import main
 from openpedalboard.core import preset
 from openpedalboard.core.chain import PedalChain
 from openpedalboard.core.factory import (
+    FACTORY_DIR,
     find_factory_preset,
     grouped_factory_presets,
     list_factory_presets,
@@ -15,12 +16,12 @@ from openpedalboard.core.registry import registry
 from openpedalboard.render import render, synth_guitar_riff
 
 SR = 48000
-PRESETS = list_factory_presets()
+PRESETS = list_factory_presets(FACTORY_DIR)  # guitarra (voz: test_voice_presets.py)
 EXTERNAL = {"nam", "ir", "vst3", "lv2"}
 
 
 def test_24_presets_in_8_groups():
-    groups = grouped_factory_presets()
+    groups = grouped_factory_presets(FACTORY_DIR)
     assert len(PRESETS) == 24 and len(groups) == 8
     for items in groups.values():
         assert [p.name for p in items] == ["Clean", "Drive base", "Drive solo"]
@@ -92,8 +93,9 @@ def test_factory_menu_loads_preset(monkeypatch):
     window = MainWindow()
     try:
         menu = next(a.menu() for a in window.menuBar().actions() if a.text() == "P&resets")
-        groups = [a.text() for a in menu.actions()]
-        assert len(groups) == 8
+        groups = [a.text() for a in menu.actions() if not a.isSeparator()]
+        assert len(groups) == 8 + 2  # 8 de guitarra + 2 de voz
+        assert sum(a.isSeparator() for a in menu.actions()) == 1
         item = find_factory_preset("oasis drive base")
         window.load_factory_preset(item)
         assert window.factory_title in window.windowTitle()

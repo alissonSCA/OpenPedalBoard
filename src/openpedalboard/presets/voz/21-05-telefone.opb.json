@@ -1,0 +1,79 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Voz: úteis – Telefone",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 400.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -50.0,
+        "release_ms": 150.0
+      },
+      "state": {}
+    },
+    {
+      "type": "lowpass",
+      "name": "High Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 3400.0
+      },
+      "state": {}
+    },
+    {
+      "type": "overdrive",
+      "name": "Overdrive",
+      "enabled": true,
+      "params": {
+        "drive_db": 8.0,
+        "tone_hz": 3400.0,
+        "level_db": -6.0
+      },
+      "state": {}
+    },
+    {
+      "type": "eq3",
+      "name": "EQ 3 Bandas",
+      "enabled": true,
+      "params": {
+        "low_db": 0.0,
+        "mid_db": 5.0,
+        "mid_hz": 1500.0,
+        "high_db": 0.0
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Volume",
+      "enabled": true,
+      "params": {
+        "gain_db": -2.5
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Voz: úteis",
+  "description": "Faixa de 400 Hz a 3,4 kHz com leve saturação, como ligação antiga."
+}
