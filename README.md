@@ -67,12 +67,13 @@ pip install -e .            # app básico
 
 Fedora: `sudo dnf install portaudio`. Arch: `sudo pacman -S portaudio`.
 
-Para ter o OpenPedalBoard no menu de aplicativos (com ícone), rode uma vez com o
-virtualenv ativado:
+Ao abrir a interface pela primeira vez, o OpenPedalBoard se adiciona ao menu de
+aplicativos (atalho e ícone em `~/.local/share`, sem sudo). No Wayland isso é o que faz a
+dock mostrar a logo em vez de um ícone genérico. Também dá para fazer à mão:
 
 ```bash
-openpedalboard --install-desktop     # instala em ~/.local/share (sem sudo)
-openpedalboard --uninstall-desktop   # remove
+openpedalboard --install-desktop     # instala/atualiza o atalho
+openpedalboard --uninstall-desktop   # remove (use OPENPEDALBOARD_NO_DESKTOP=1 para não recriar)
 ```
 
 ### Windows / macOS

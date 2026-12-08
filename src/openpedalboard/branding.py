@@ -86,10 +86,39 @@ def install_desktop(data_home: Path | None = None) -> list[Path]:
 
 def _refresh_caches(base: Path) -> None:
     """Atualiza caches de ícones/atalhos quando as ferramentas existem (opcional)."""
-    for cmd in (["gtk-update-icon-cache", "-q", "-t", str(base / "icons" / "hicolor")],
-                ["update-desktop-database", "-q", str(base / "applications")]):
+    cmds = [["update-desktop-database", "-q", str(base / "applications")]]
+    hicolor = base / "icons" / "hicolor"
+    if (hicolor / "icon-theme.cache").exists():  # só atualiza um cache que já existe
+        cmds.append(["gtk-update-icon-cache", "-q", "-t", str(hicolor)])
+    for cmd in cmds:
         if shutil.which(cmd[0]):
             subprocess.run(cmd, check=False, capture_output=True)
+
+
+def ensure_desktop_entry(data_home: Path | None = None) -> bool:
+    """Instala/atualiza o atalho e os ícones se faltarem ou estiverem desatualizados.
+
+    No Wayland (GNOME, KDE...) a dock não usa o ícone que a janela define: ela procura o
+    arquivo ``<app_id>.desktop``. Sem ele, o app aparece com o ícone genérico. Por isso a
+    interface garante o atalho ao abrir. ``OPENPEDALBOARD_NO_DESKTOP=1`` desativa.
+    Retorna True se algo foi escrito.
+    """
+    if not sys.platform.startswith("linux") or os.environ.get("OPENPEDALBOARD_NO_DESKTOP"):
+        return False
+    base = data_home or _data_home()
+    entry = base / "applications" / f"{APP_ID}.desktop"
+    try:
+        current = entry.read_text(encoding="utf-8") if entry.exists() else None
+        icons_ok = all(
+            (base / "icons" / "hicolor" / f"{s}x{s}" / "apps" / f"{ICON_NAME}.png").exists()
+            for s in ICON_SIZES
+        )
+        if current == desktop_entry() and icons_ok:
+            return False
+        install_desktop(base)
+        return True
+    except OSError:
+        return False  # pasta somente leitura etc.: o app abre mesmo assim
 
 
 def uninstall_desktop(data_home: Path | None = None) -> list[Path]:
