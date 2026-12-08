@@ -63,6 +63,7 @@ class LibraryPanel(QWidget):
     addRequested = Signal(str)        # type_id
     importFileRequested = Signal()
     importBundleRequested = Signal()
+    lv2Requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -84,6 +85,10 @@ class LibraryPanel(QWidget):
         btn_vst = QPushButton("Importar plugin VST3…")
         btn_vst.clicked.connect(self.importBundleRequested)
         layout.addWidget(btn_vst)
+        btn_lv2 = QPushButton("Adicionar plugin LV2…")
+        btn_lv2.setToolTip("Plugins LV2 instalados no sistema (Linux)")
+        btn_lv2.clicked.connect(self.lv2Requested)
+        layout.addWidget(btn_lv2)
 
         lines = []
         for loader in registry.loaders():

@@ -78,6 +78,7 @@ class MainWindow(QMainWindow):
         self.library.addRequested.connect(self.add_pedal)
         self.library.importFileRequested.connect(self.import_file)
         self.library.importBundleRequested.connect(self.import_bundle)
+        self.library.lv2Requested.connect(self.add_lv2)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.library)
@@ -127,6 +128,7 @@ class MainWindow(QMainWindow):
         m_pedals.addSeparator()
         self._action(m_pedals, "Importar modelo NAM / IR…", self.import_file, "Ctrl+I")
         self._action(m_pedals, "Importar plugin VST3…", self.import_bundle)
+        self._action(m_pedals, "Adicionar plugin LV2…", self.add_lv2, "Ctrl+L")
         m_profiles = m_pedals.addMenu("Carregar cadeia de instrumento")
         for name in PROFILES:
             self._action(m_profiles, name, lambda _=False, n=name: self.load_profile(n))
@@ -212,6 +214,24 @@ class MainWindow(QMainWindow):
         if path:
             self.qsettings.setValue("last_vst_dir", str(Path(path).parent))
             self._load_external(path)
+
+    def add_lv2(self) -> None:
+        try:
+            from openpedalboard.gui.lv2_dialog import LV2Dialog
+            from openpedalboard.pedals.lv2 import LV2Pedal
+
+            dialog = LV2Dialog(self)
+        except Exception as exc:  # noqa: BLE001 - lilv ausente etc.
+            QMessageBox.warning(self, "LV2 indisponível", str(exc))
+            return
+        if not dialog.exec() or not dialog.selected_uri():
+            return
+        try:
+            self.chain.add(LV2Pedal(dialog.selected_uri()))
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Não foi possível carregar o plugin", str(exc))
+            return
+        self._mark_dirty()
 
     def _load_external(self, path: str) -> None:
         try:

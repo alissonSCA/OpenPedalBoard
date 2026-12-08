@@ -258,27 +258,5 @@ class VST3Loader(PluginLoader):
         return VST3Pedal(path)
 
 
-# ==================================================================== LV2
-class LV2Loader(PluginLoader):
-    """Ponto de extensão para LV2 (fase futura).
-
-    A biblioteca ``pedalboard`` não hospeda LV2. Um caminho possível é usar
-    ``lilv`` (bindings Python do host de referência LV2) e criar um
-    ``LV2Pedal(FilePedal)`` que rode ``instance.run(n)`` dentro de
-    ``_process``. Basta implementar :meth:`load` e :meth:`is_available`.
-    """
-
-    format_name = "Plugin LV2"
-    extensions = (".lv2",)
-    pedal_type = "lv2"
-    is_bundle = True
-
-    def is_available(self):
-        return False, "suporte a LV2 ainda não implementado (planejado)"
-
-    def load(self, path):
-        raise NotImplementedError("Suporte a LV2 ainda não implementado")
-
-
-for _loader in (NAMLoader(), IRLoader(), VST3Loader(), LV2Loader()):
+for _loader in (NAMLoader(), IRLoader(), VST3Loader()):
     registry.register_loader(_loader)

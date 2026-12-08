@@ -18,7 +18,9 @@ QPushButton {
 }
 QPushButton:hover { background: #3a3f45; }
 QPushButton:checked { background: #3a6ea5; }
-QTreeWidget { background: #202326; border: none; }
+QTreeWidget, QListWidget { background: #202326; border: none; color: #e6e6e6; }
+QListWidget::item { padding: 4px; }
+QListWidget::item:selected { background: #3a6ea5; }
 QTreeWidget::item { padding: 4px; }
 QTreeWidget::item:selected { background: #3a6ea5; }
 QScrollArea { border: none; }

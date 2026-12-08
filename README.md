@@ -25,7 +25,8 @@ Também serve para **baixo, violão, voz e teclado**.
     para amplificadores e drives (dependência opcional, veja abaixo).
   - **IR de gabinete** (`.wav`, `.flac`, `.aiff`) — convolução com low/high cut.
   - **VST3** — qualquer plugin VST3 de efeito, com knobs automáticos e editor nativo.
-  - **LV2** — ponto de extensão preparado (ainda não implementado).
+  - **LV2** — plugins instalados no sistema (Linux), com busca e knobs automáticos
+    (via `lilv`).
 - **Cadeias prontas por instrumento**: Guitarra, Baixo, Violão, Voz e Teclado.
 - **Presets** em JSON (`.opb.json`), incluindo caminho dos arquivos NAM/IR/VST3 e o
   estado interno dos plugins VST3.
@@ -39,6 +40,7 @@ Requer Python 3.10+.
 
 ```bash
 sudo apt install python3-venv libportaudio2 libegl1
+sudo apt install python3-lilv liblilv-dev   # opcional: plugins LV2
 git clone https://github.com/alissonSCA/OpenPedalBoard.git
 cd OpenPedalBoard
 python3 -m venv .venv
@@ -59,11 +61,64 @@ pip install -e .
 
 No Windows, para baixa latência use uma interface com driver **ASIO** ou WASAPI.
 
+## Como testar (do mais fácil ao mais completo)
+
+Depois de instalar (seção acima), com o virtualenv ativado:
+
+**1. Conferir a instalação (10 segundos)**
+
+```bash
+openpedalboard --check
+```
+
+Mostra o que está instalado (efeitos, interface, PortAudio, NAM, LV2) e quantos
+dispositivos de áudio foram encontrados.
+
+**2. Ouvir os efeitos sem guitarra e sem placa de som (o mais fácil)**
+
+```bash
+openpedalboard --render limpo.wav --profile Vazio     # riff sintetizado, sem efeitos
+openpedalboard --render guitarra.wav                  # mesmo riff com a cadeia "Guitarra"
+openpedalboard --render baixo.wav --profile Baixo
+```
+
+Abra os `.wav` em qualquer player e compare. Para usar uma gravação sua (ex.: uma
+guitarra limpa gravada no celular): `--input minha_gravacao.wav`. Também dá para
+usar um preset salvo pela interface: `--preset meu.opb.json`.
+
+**3. Abrir a interface (sem tocar ainda)**
+
+```bash
+openpedalboard
+```
+
+Arraste pedais, gire knobs, ligue/desligue no footswitch, salve e abra presets.
+
+**4. Tocar ao vivo**
+
+Ligue a guitarra na interface de áudio, use fone de ouvido (evita microfonia) e:
+
+```bash
+pw-jack openpedalboard
+```
+
+Em **Áudio → Entrada e saída…** escolha *JACK Audio Connection Kit*, a interface,
+o canal da guitarra e a saída. Clique em **⏻** e ajuste o **Ganho**.
+
+**5. Plugins externos**
+
+- LV2: `sudo apt install swh-lv2 x42-plugins guitarix-lv2` e depois
+  **Adicionar plugin LV2…** (`Ctrl+L`).
+- NAM: `pip install -e ".[nam]"`, baixe um `.nam` e use **Importar NAM / IR…**.
+- VST3: **Importar plugin VST3…** e escolha a pasta `.vst3`.
+
 ## Uso
 
 ```bash
 openpedalboard                 # abre a interface
 openpedalboard --list-devices  # lista dispositivos de áudio
+openpedalboard --check         # verifica dependências
+openpedalboard --render saida.wav [--input entrada.wav] [--profile Baixo | --preset x.opb.json]
 openpedalboard --preset meu.opb.json
 python -m openpedalboard       # alternativa
 ```
@@ -117,7 +172,10 @@ src/openpedalboard/
 ├── pedals/
 │   ├── base.py           # PedalboardPedal: base para efeitos do Spotify pedalboard
 │   ├── builtin.py        # pedais embutidos
-│   └── external.py       # NAM, IR, VST3 e o stub de LV2
+│   ├── external.py       # NAM, IR e VST3
+│   └── lv2.py            # host LV2 (lilv + urid:map em ctypes)
+├── render.py             # processamento offline (--render)
+├── diagnostics.py        # --check
 └── gui/                  # PySide6
     ├── main_window.py    # menus, barra de ferramentas, presets, áudio
     ├── board_widget.py   # o board: cabos, drag & drop
@@ -155,7 +213,7 @@ class MeuPedal(Pedal):
 
 Para um novo **formato de plugin** (ex.: LV2, CLAP), implemente um `PluginLoader`
 (`extensions`, `is_available()`, `load(path)`) e chame `registry.register_loader(...)`.
-Veja `LV2Loader` em `pedals/external.py` com sugestões usando `lilv`.
+Veja `pedals/lv2.py` como exemplo completo.
 
 ## Desenvolvimento
 
@@ -166,7 +224,8 @@ pytest
 
 ## Roadmap
 
-- [ ] Hospedar plugins **LV2** (via `lilv`)
+- [x] Hospedar plugins **LV2** (via `lilv`)
+- [ ] LV2: interface nativa do plugin e features `worker`/`options`/`state`
 - [ ] Afinador
 - [ ] Looper
 - [ ] Bancos de presets e troca por MIDI (pedaleira controladora)
