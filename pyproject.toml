@@ -40,6 +40,9 @@ openpedalboard-gui = "openpedalboard.app:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+openpedalboard = ["gui/icons/*.png"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
