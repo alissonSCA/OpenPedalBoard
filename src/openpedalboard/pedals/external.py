@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 import pedalboard as pb
 
+from openpedalboard.core import library
 from openpedalboard.core.parameters import Parameter as P
 from openpedalboard.core.pedal import Pedal
 from openpedalboard.core.registry import PluginLoader, registry
@@ -26,7 +27,11 @@ class FilePedal(Pedal):
         self.name = Path(self.path).stem
 
     def extra_state(self) -> dict[str, Any]:
-        return {"path": self.path}
+        state: dict[str, Any] = {"path": self.path}
+        rel = library.relative_name(self.path)
+        if rel:  # permite achar o arquivo se a pasta de dados mudar de lugar
+            state[library.STATE_KEY] = rel
+        return state
 
 
 # ===================================================================== NAM
@@ -97,6 +102,7 @@ class NAMLoader(PluginLoader):
     format_name = "Modelo NAM"
     extensions = (".nam",)
     pedal_type = "nam"
+    library_kind = "nam"
 
     def is_available(self):
         try:
@@ -169,6 +175,7 @@ class IRLoader(PluginLoader):
     format_name = "IR de gabinete"
     extensions = (".wav", ".flac", ".aiff", ".aif")
     pedal_type = "ir"
+    library_kind = "ir"
 
     def load(self, path):
         return IRPedal(path)
