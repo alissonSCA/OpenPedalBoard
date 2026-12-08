@@ -158,6 +158,19 @@ e use **Importar NAM / IR…**. Dicas:
 - Alternativa de alto desempenho: instale o plugin **NeuralAmpModeler VST3** e
   carregue-o com **Importar plugin VST3…**.
 - Coloque um **Cab IR** depois do NAM quando o modelo for só do amplificador (sem caixa).
+- Ao importar, o `.nam` ou o IR é **copiado para a biblioteca do app**, e o pedal e os
+  presets passam a usar a cópia. Pode apagar o original (ex.: da pasta Downloads) sem
+  quebrar nada. Reimportar o mesmo arquivo reaproveita a cópia; nomes iguais com
+  conteúdo diferente viram `nome-2.wav`. Pastas da biblioteca:
+  - Linux: `~/.local/share/OpenPedalBoard/library/{nam,ir}` (respeita `$XDG_DATA_HOME`)
+  - macOS: `~/Library/Application Support/OpenPedalBoard/library/{nam,ir}`
+  - Windows: `%APPDATA%\OpenPedalBoard\library\{nam,ir}`
+  - Outro local: defina `OPENPEDALBOARD_DATA_DIR`.
+
+  **Pedais → Abrir pasta da biblioteca** abre essa pasta. Plugins VST3/LV2 não são
+  copiados (ficam onde foram instalados). Presets antigos que apontam para arquivos
+  externos continuam abrindo; ao abrir, os arquivos são copiados para a biblioteca e
+  basta salvar o preset para ele passar a usar as cópias.
 
 ## Arquitetura
 
@@ -170,6 +183,7 @@ src/openpedalboard/
 │   ├── chain.py          # PedalChain: cadeia thread-safe (snapshot p/ a thread de áudio)
 │   ├── registry.py       # registro de pedais + PluginLoader (ponto de extensão)
 │   ├── preset.py         # salvar/abrir presets JSON
+│   ├── library.py        # biblioteca do app (cópias de NAM e IR importados)
 │   └── profiles.py       # cadeias iniciais por instrumento
 ├── audio/
 │   ├── devices.py        # listagem de dispositivos/host APIs (sounddevice/PortAudio)

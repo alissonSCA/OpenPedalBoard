@@ -13,6 +13,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
+from openpedalboard.core import library
 from openpedalboard.core.pedal import Pedal
 
 CATEGORY_LABELS: dict[str, str] = {
@@ -39,6 +40,9 @@ class PluginLoader(ABC):
     pedal_type: str = ""
     #: True se o arquivo é um diretório/bundle (VST3 no Linux/macOS, LV2)
     is_bundle: bool = False
+    #: Subpasta da biblioteca do app para onde o arquivo é copiado ao importar
+    #: (ex.: "nam", "ir"). None = usa o arquivo no lugar (VST3/LV2 instalados).
+    library_kind: str | None = None
 
     def is_available(self) -> tuple[bool, str]:
         """Retorna (disponível, motivo). Ex.: dependência opcional ausente."""
@@ -53,6 +57,8 @@ class PluginLoader(ABC):
 
     def load_state(self, state: dict[str, Any]) -> Pedal:
         """Recria o pedal a partir do ``state`` salvo no preset."""
+        if self.library_kind:
+            return self.load(library.resolve_state_path(state, self.library_kind))
         return self.load(state["path"])
 
     def file_filter(self) -> str:
@@ -103,14 +109,55 @@ class PedalRegistry:
                 return loader
         return None
 
-    def load_file(self, path: str | Path) -> Pedal:
+    def _available_loader(self, path: str | Path) -> PluginLoader:
         loader = self.loader_for(path)
         if loader is None:
             raise ValueError(f"Formato não suportado: {Path(path).name}")
         ok, reason = loader.is_available()
         if not ok:
             raise RuntimeError(f"{loader.format_name} indisponível: {reason}")
-        return loader.load(path)
+        return loader
+
+    def load_file(self, path: str | Path) -> Pedal:
+        """Cria o pedal usando o arquivo no lugar onde está."""
+        return self._available_loader(path).load(path)
+
+    def import_file(self, path: str | Path) -> Pedal:
+        """Importação feita pelo usuário: copia NAM/IR para a biblioteca do app
+        e cria o pedal a partir da cópia. Plugins (VST3) são usados no lugar."""
+        loader = self._available_loader(path)
+        if not loader.library_kind:
+            return loader.load(path)
+        copy, created = library.import_file(path, loader.library_kind)
+        try:
+            pedal = loader.load(copy)
+        except Exception:
+            if created:  # arquivo inválido: não deixa lixo na biblioteca
+                copy.unlink(missing_ok=True)
+            raise
+        if pedal.name == copy.stem:  # "cab-2" (nome livre na biblioteca) -> "cab"
+            pedal.name = Path(path).stem
+        return pedal
+
+    def adopt_into_library(self, pedals) -> int:
+        """Copia para a biblioteca os arquivos externos de pedais já carregados
+        (ex.: preset antigo) e aponta os pedais para as cópias. Retorna quantos
+        pedais mudaram. Arquivos que não existem mais são ignorados."""
+        changed = 0
+        for pedal in pedals:
+            path = getattr(pedal, "path", None)
+            if not path or library.is_in_library(path) or not Path(path).is_file():
+                continue
+            loader = next((l for l in self._loaders if l.pedal_type == pedal.type_id), None)
+            if loader is None or not loader.library_kind:
+                continue
+            try:
+                copy, _ = library.import_file(path, loader.library_kind)
+            except OSError:
+                continue
+            pedal.path = str(copy)
+            changed += 1
+        return changed
 
     # --- Presets ---------------------------------------------------------
     def pedal_from_dict(self, data: dict[str, Any]) -> Pedal:

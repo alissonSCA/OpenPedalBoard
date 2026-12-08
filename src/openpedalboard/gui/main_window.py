@@ -6,8 +6,8 @@ import logging
 import math
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtCore import QSettings, Qt, QTimer, QUrl
+from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from openpedalboard import __version__
 from openpedalboard.audio.engine import AudioEngine, AudioSettings
-from openpedalboard.core import preset
+from openpedalboard.core import library, preset
 from openpedalboard.core.chain import PedalChain
 from openpedalboard.core.profiles import PROFILES, apply_profile
 from openpedalboard.core.registry import CATEGORY_LABELS, registry
@@ -143,6 +143,7 @@ class MainWindow(QMainWindow):
         self._action(m_pedals, "Importar modelo NAM / IR…", self.import_file, "Ctrl+I")
         self._action(m_pedals, "Importar plugin VST3…", self.import_bundle)
         self._action(m_pedals, "Adicionar plugin LV2…", self.add_lv2, "Ctrl+L")
+        self._action(m_pedals, "Abrir pasta da biblioteca (NAM / IR)", self.open_library_folder)
         m_profiles = m_pedals.addMenu("Carregar cadeia de instrumento")
         for name in PROFILES:
             self._action(m_profiles, name, lambda _=False, n=name: self.load_profile(n))
@@ -255,7 +256,9 @@ class MainWindow(QMainWindow):
 
     def _load_external(self, path: str) -> None:
         try:
-            pedal = registry.load_file(path)
+            # NAM/IR são copiados para a biblioteca do app: apagar o original
+            # (ex.: em Downloads) não quebra o pedal nem os presets. VST3 fica no lugar.
+            pedal = registry.import_file(path)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Não foi possível importar", f"{Path(path).name}\n\n{exc}")
             return
@@ -266,6 +269,11 @@ class MainWindow(QMainWindow):
                 )
         self.chain.add(pedal)
         self._mark_dirty()
+
+    def open_library_folder(self) -> None:
+        folder = library.library_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
     def load_profile(self, name: str) -> None:
         if not self._confirm_discard():
@@ -302,7 +310,15 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
         self.preset_path = Path(path)
         self.qsettings.setValue("last_preset_dir", str(self.preset_path.parent))
-        self.dirty = False
+        # preset antigo apontando para NAM/IR fora da biblioteca: copia agora,
+        # enquanto o original ainda existe, e pede para salvar o preset.
+        adopted = registry.adopt_into_library(self.chain)
+        self.dirty = adopted > 0
+        if adopted:
+            self.statusBar().showMessage(
+                f"{adopted} arquivo(s) NAM/IR copiado(s) para a biblioteca do app. "
+                "Salve o preset (Ctrl+S) para usar as cópias.", 10000
+            )
         self._update_title()
 
     def save_preset(self) -> bool:
