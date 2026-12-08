@@ -1,0 +1,97 @@
+{
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Inspirado em Coldplay – Drive solo",
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 90.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -52.0,
+        "release_ms": 70.0
+      },
+      "state": {}
+    },
+    {
+      "type": "compressor",
+      "name": "Compressor",
+      "enabled": true,
+      "params": {
+        "threshold_db": -22.0,
+        "ratio": 3.0,
+        "attack_ms": 8.0,
+        "release_ms": 150.0,
+        "makeup_db": 3.0
+      },
+      "state": {}
+    },
+    {
+      "type": "overdrive",
+      "name": "Overdrive",
+      "enabled": true,
+      "params": {
+        "drive_db": 20.0,
+        "tone_hz": 4500.0,
+        "level_db": -20.9
+      },
+      "state": {}
+    },
+    {
+      "type": "eq3",
+      "name": "EQ 3 Bandas",
+      "enabled": true,
+      "params": {
+        "low_db": -1.0,
+        "mid_db": 3.0,
+        "mid_hz": 1500.0,
+        "high_db": 1.0
+      },
+      "state": {}
+    },
+    {
+      "type": "delay",
+      "name": "Delay",
+      "enabled": true,
+      "params": {
+        "time_ms": 540.0,
+        "feedback": 0.55,
+        "mix": 0.32
+      },
+      "state": {}
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.9,
+        "damping": 0.3,
+        "mix": 0.38
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ],
+  "group": "Inspirado em Coldplay",
+  "description": "Lead com sustain longo, delay com mais repetições e reverb enorme.",
+  "amp_suggestion": "Captura NAM de Vox AC30 (canal Top Boost) + IR 2x12 com falantes Alnico Blue."
+}

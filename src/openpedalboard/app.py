@@ -16,6 +16,30 @@ def _list_devices() -> int:
     return 0
 
 
+def _resolve_preset(name: str) -> str:
+    """Aceita caminho de arquivo ou nome de preset de fábrica ("metallica drive solo")."""
+    from pathlib import Path
+
+    from openpedalboard.core.factory import find_factory_preset
+
+    if Path(name).exists():
+        return name
+    found = find_factory_preset(name)
+    if found is None:
+        raise SystemExit(f"Preset não encontrado: {name!r} (veja --list-presets)")
+    return str(found.path)
+
+
+def _list_presets() -> int:
+    from openpedalboard.core.factory import grouped_factory_presets
+
+    for group, items in grouped_factory_presets().items():
+        print(group)
+        for item in items:
+            print(f"  {item.path.name:62s} {item.name}")
+    return 0
+
+
 def _render(args) -> int:
     import openpedalboard.pedals  # noqa: F401
     from openpedalboard.core import preset
@@ -25,7 +49,7 @@ def _render(args) -> int:
 
     chain = PedalChain()
     if args.preset:
-        for warning in preset.load_preset(chain, args.preset):
+        for warning in preset.load_preset(chain, _resolve_preset(args.preset)):
             print("aviso:", warning)
     else:
         apply_profile(chain, args.profile)
@@ -70,7 +94,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="openpedalboard", description="Pedalboard virtual")
     parser.add_argument("--list-devices", action="store_true", help="lista dispositivos e sai")
     parser.add_argument("--check", action="store_true", help="verifica dependências e sai")
-    parser.add_argument("--preset", help="abre um preset ao iniciar")
+    parser.add_argument("--preset", help="abre um preset ao iniciar (arquivo ou nome de fábrica,"
+                        " ex.: \"metallica drive solo\")")
+    parser.add_argument("--list-presets", action="store_true",
+                        help="lista os presets de fábrica e sai")
     parser.add_argument("--render", metavar="SAIDA.wav",
                         help="processa áudio offline pela cadeia e grava em SAIDA.wav (sem GUI)")
     parser.add_argument("--input", metavar="ENTRADA.wav",
@@ -85,6 +112,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
     if args.list_devices:
         return _list_devices()
+    if args.list_presets:
+        return _list_presets()
     if args.check:
         from openpedalboard.diagnostics import run_checks
 
@@ -107,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setStyleSheet(APP_STYLESHEET)
     window = MainWindow()
     if args.preset:
-        preset.load_preset(window.chain, args.preset)
+        preset.load_preset(window.chain, _resolve_preset(args.preset))
     window.show()
     return app.exec()
 
