@@ -35,6 +35,37 @@ def _render(args) -> int:
     return 0
 
 
+def _tune(path: str | None) -> int:
+    """Mostra as notas detectadas em um arquivo (ou no riff sintetizado)."""
+    from openpedalboard.audio.tuner import Tuner
+    from openpedalboard.render import BLOCK, synth_guitar_riff
+
+    sr = 48000
+    if path:
+        from pedalboard.io import AudioFile
+
+        with AudioFile(path).resampled_to(sr) as f:
+            audio = f.read(f.frames)[0]
+    else:
+        audio = synth_guitar_riff(sr)[0]
+    tuner = Tuner(sr)
+    last = None
+    step = int(sr * 0.04)  # uma leitura a cada 40 ms, como na interface
+    since = 0
+    for i in range(0, audio.size, BLOCK):
+        tuner.feed(audio[i : i + BLOCK])
+        since += BLOCK
+        if since < step:
+            continue
+        since = 0
+        r = tuner.read()
+        label = r.label if r else None
+        if r and label != last:
+            print(f"{i / sr:6.2f} s  {label:<4} {r.frequency:8.2f} Hz  {r.cents:+5.1f} cents")
+        last = label
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="openpedalboard", description="Pedalboard virtual")
     parser.add_argument("--list-devices", action="store_true", help="lista dispositivos e sai")
@@ -46,6 +77,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="arquivo de entrada para --render (padrão: riff sintetizado)")
     parser.add_argument("--profile", default="Guitarra",
                         help="cadeia de instrumento para --render quando não há --preset")
+    parser.add_argument("--tune", nargs="?", const="", metavar="ARQUIVO.wav",
+                        help="testa o afinador num arquivo (ou no riff sintetizado) e sai")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
@@ -58,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_checks()
     if args.render:
         return _render(args)
+    if args.tune is not None:
+        return _tune(args.tune or None)
 
     from PySide6.QtWidgets import QApplication
 

@@ -31,6 +31,7 @@ from openpedalboard.gui.board_widget import BoardWidget
 from openpedalboard.gui.device_dialog import DeviceDialog
 from openpedalboard.gui.knob import Knob
 from openpedalboard.gui.library_panel import LibraryPanel
+from openpedalboard.gui.tuner_widget import TunerPanel
 
 log = logging.getLogger(__name__)
 
@@ -82,7 +83,17 @@ class MainWindow(QMainWindow):
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.library)
-        splitter.addWidget(self.board)
+        self.tuner_panel = TunerPanel(lambda: self.engine.tuner)
+        self.tuner_panel.closeRequested.connect(lambda: self.set_tuner(False))
+        self.tuner_panel.muteChanged.connect(lambda on: setattr(self.engine, "tuner_mute", on))
+        self.tuner_panel.hide()
+        board_area = QWidget()
+        board_layout = QVBoxLayout(board_area)
+        board_layout.setContentsMargins(0, 0, 0, 0)
+        board_layout.setSpacing(0)
+        board_layout.addWidget(self.tuner_panel)
+        board_layout.addWidget(self.board, 1)
+        splitter.addWidget(board_area)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([230, 970])
         self.setCentralWidget(splitter)
@@ -115,6 +126,9 @@ class MainWindow(QMainWindow):
         self._action(m_audio, "&Entrada e saída…", self.configure_audio, "Ctrl+,")
         self.power_action = self._action(m_audio, "&Ligar áudio", self.toggle_audio, "F5")
         self.power_action.setCheckable(True)
+        m_audio.addSeparator()
+        self.tuner_action = self._action(m_audio, "&Afinador", self.toggle_tuner, "Ctrl+T")
+        self.tuner_action.setCheckable(True)
 
         m_pedals = bar.addMenu("&Pedais")
         submenus = {}
@@ -152,6 +166,12 @@ class MainWindow(QMainWindow):
         self.power_button.setCheckable(True)
         self.power_button.clicked.connect(self.toggle_audio)
         tb.addWidget(self.power_button)
+
+        self.tuner_button = QPushButton("♪  Afinador")
+        self.tuner_button.setCheckable(True)
+        self.tuner_button.setToolTip("Abre o afinador e silencia a saída (Ctrl+T)")
+        self.tuner_button.clicked.connect(self.toggle_tuner)
+        tb.addWidget(self.tuner_button)
 
         tb.addWidget(QLabel("  Instrumento: "))
         self.profile_combo = QComboBox()
@@ -323,6 +343,23 @@ class MainWindow(QMainWindow):
         name = self.preset_path.name if self.preset_path else "sem título"
         self.setWindowTitle(f"OpenPedalBoard — {name}{' *' if self.dirty else ''}")
 
+    # ------------------------------------------------------------ Afinador
+    def toggle_tuner(self) -> None:
+        self.set_tuner(not self.engine.tuner_active)
+
+    def set_tuner(self, on: bool) -> None:
+        """Liga/desliga o modo afinador (como pisar no pedal afinador)."""
+        self.engine.tuner_mute = self.tuner_panel.mute_box.isChecked()
+        if on:
+            self.tuner_panel.set_audio_running(self.engine.running)
+            self.tuner_panel.show()
+        else:
+            self.tuner_panel.hide()
+        self.engine.tuner_active = on
+        self.tuner_action.setChecked(on)
+        self.tuner_button.setChecked(on)
+        self.tuner_button.setStyleSheet("background: #b8860b; color: #111;" if on else "")
+
     # ------------------------------------------------------------ Áudio
     def _load_audio_settings(self) -> AudioSettings:
         s = AudioSettings()
@@ -387,6 +424,7 @@ class MainWindow(QMainWindow):
         self.power_action.setChecked(on)
         self.power_button.setText("⏻  Áudio ligado" if on else "⏻  Áudio desligado")
         self.power_button.setStyleSheet("background: #2e7d32;" if on else "")
+        self.tuner_panel.set_audio_running(on)
         self._update_status()
 
     def _refresh_meters(self) -> None:
