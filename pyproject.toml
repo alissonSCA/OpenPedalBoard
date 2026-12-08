@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openpedalboard"
+version = "0.1.0"
+description = "Pedalboard virtual open source para guitarra, baixo, violão, voz e teclado"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+authors = [{ name = "OpenPedalBoard contributors" }]
+keywords = ["audio", "guitar", "pedalboard", "effects", "nam", "vst3", "dsp"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Intended Audience :: End Users/Desktop",
+]
+dependencies = [
+    "numpy>=1.24",
+    "PySide6>=6.6",
+    "pedalboard>=0.9.8",
+    "sounddevice>=0.4.6",
+]
+
+[project.optional-dependencies]
+# Modelos NAM (.nam) usam o pacote oficial do Neural Amp Modeler (PyTorch).
+nam = ["neural-amp-modeler>=0.10", "torch>=2.0"]
+dev = ["pytest>=7", "ruff>=0.4"]
+
+[project.scripts]
+openpedalboard = "openpedalboard.app:main"
+
+[project.gui-scripts]
+openpedalboard-gui = "openpedalboard.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E741"]
