@@ -24,7 +24,7 @@ Também serve para **baixo, violão, voz e teclado**.
   - **NAM** (`.nam`) — modelos do [Neural Amp Modeler](https://www.neuralampmodeler.com/)
     para amplificadores e drives, rodando no motor nativo em C++ do plugin
     [neural-amp-modeler-lv2](https://github.com/mikeoliphant/neural-amp-modeler-lv2)
-    (veja abaixo). PyTorch fica como reserva.
+    (veja abaixo).
   - **IR de gabinete** (`.wav`, `.flac`, `.aiff`) — convolução com low/high cut.
   - **VST3** — qualquer plugin VST3 de efeito, com knobs automáticos e editor nativo.
   - **LV2** — plugins instalados no sistema (Linux), com busca e knobs automáticos
@@ -175,10 +175,6 @@ O plugin não aparece em **Adicionar plugin LV2…** como efeito comum, porque p
 um modelo: use sempre o `Ctrl+I`. Suporta modelos WaveNet (standard, lite, feather,
 nano, A2) e LSTM.
 
-Sem o plugin, o app usa o NAM em Python/PyTorch como reserva (`pip install -e ".[nam]"`,
-~1 GB, bem mais pesado na CPU). Para forçar um motor:
-`OPENPEDALBOARD_NAM_ENGINE=torch openpedalboard` (ou `=lv2`).
-
 Dicas:
 
 - Rode o áudio na taxa em que o modelo foi treinado (quase sempre 48 kHz); o plugin
@@ -203,7 +199,7 @@ src/openpedalboard/
 ├── pedals/
 │   ├── base.py           # PedalboardPedal: base para efeitos do Spotify pedalboard
 │   ├── builtin.py        # pedais embutidos
-│   ├── external.py       # NAM (escolha do motor/PyTorch), IR e VST3
+│   ├── external.py       # loader de NAM, IR e VST3
 │   ├── nam_lv2.py        # NAM nativo: hospeda o neural-amp-modeler-lv2
 │   └── lv2.py            # host LV2 (lilv + urid:map, worker e options em ctypes)
 ├── render.py             # processamento offline (--render)
@@ -263,7 +259,6 @@ pytest
 - [ ] Bancos de presets e troca por MIDI (pedaleira controladora)
 - [ ] Processamento estéreo completo (chorus/reverb estéreo para teclado)
 - [x] NAM em C++ (via plugin neural-amp-modeler-lv2)
-- [ ] Remover o motor PyTorch do NAM depois de validado
 - [ ] Pacotes Flatpak / AppImage
 
 ## Licença

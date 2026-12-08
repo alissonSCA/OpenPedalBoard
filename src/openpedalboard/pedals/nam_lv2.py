@@ -1,6 +1,6 @@
 """Modelos NAM com o motor nativo em C++ (plugin ``neural-amp-modeler-lv2``).
 
-Em vez de rodar a rede neural em Python/PyTorch, hospedamos o plugin LV2 do
+Hospedamos o plugin LV2 do
 NAM (https://github.com/mikeoliphant/neural-amp-modeler-lv2), que usa o motor
 NeuralAudio em C++. O modelo ``.nam`` é passado ao plugin como os hosts LV2
 fazem: um evento ``patch:Set`` com o caminho do arquivo (``atom:Path``) na porta
@@ -25,6 +25,7 @@ from typing import Any
 import numpy as np
 
 from openpedalboard.core.parameters import Parameter as P
+from openpedalboard.core.registry import registry
 from openpedalboard.pedals.lv2 import (
     LV2Host,
     LV2Pedal,
@@ -63,10 +64,11 @@ def native_nam_status() -> tuple[bool, str]:
     return (True, "") if ok else (False, f"plugin NAM LV2 não suportado: {reason}")
 
 
+@registry.register
 class NAMNativePedal(LV2Pedal):
-    """Pedal NAM com o motor C++. Salvo no preset como ``nam`` (mesmo do PyTorch).
+    """Pedal NAM com o motor C++, salvo no preset como ``nam``.
 
-    Não é registrado na biblioteca: é criado pelo loader de ``.nam``.
+    Fica fora da biblioteca (``requires_file``): é criado pelo loader de ``.nam``.
     """
 
     type_id = "nam"
@@ -75,8 +77,9 @@ class NAMNativePedal(LV2Pedal):
     color = "#202020"
     description = "Modelo neural de amplificador/pedal (Neural Amp Modeler, motor nativo C++)."
     engine = "nativo (C++/LV2)"
+    requires_file = True
 
-    # knobs do pedal -> portas do plugin (mesmas chaves do NAM via PyTorch)
+    # knobs do pedal -> portas do plugin (chaves compatíveis com presets antigos)
     _PORTS = {"input_db": "input_level", "output_db": "output_level"}
 
     def __init__(self, path: str | Path) -> None:
