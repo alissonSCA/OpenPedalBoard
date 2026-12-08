@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -32,11 +33,11 @@ class FilePedal(Pedal):
 # ===================================================================== NAM
 @registry.register
 class NAMPedal(FilePedal):
-    """Modelo do Neural Amp Modeler (.nam): amplificadores e pedais de drive.
+    """Modelo do Neural Amp Modeler (.nam) rodando em PyTorch (motor reserva).
 
-    Usa o pacote oficial ``neural-amp-modeler`` (PyTorch). Modelos "standard"
-    podem pesar na CPU em Python; para os mais pesados prefira os modelos
-    "feather"/"lite" ou o plugin VST3 do NAM carregado como plugin externo.
+    O padrão é o motor nativo em C++ (``nam_lv2.NAMNativePedal``); este só é
+    usado quando o plugin neural-amp-modeler-lv2 não está instalado. Em Python
+    a CPU sobe muito e aparecem xruns com modelos "standard".
 
     Streaming: guardamos as últimas ``receptive_field - 1`` amostras e as
     prefixamos a cada bloco, então a WaveNet produz exatamente ``n`` amostras
@@ -47,7 +48,8 @@ class NAMPedal(FilePedal):
     display_name = "NAM"
     category = "amp"
     color = "#202020"
-    description = "Modelo neural de amplificador/pedal (Neural Amp Modeler)."
+    description = "Modelo neural de amplificador/pedal (Neural Amp Modeler, PyTorch)."
+    engine = "PyTorch (lento)"
 
     def __init__(self, path: str | Path) -> None:
         import torch  # import tardio: dependência opcional
@@ -93,21 +95,62 @@ class NAMPedal(FilePedal):
         return np.repeat(y[np.newaxis, :].astype(np.float32), audio.shape[0], axis=0)
 
 
+def torch_nam_status() -> tuple[bool, str]:
+    try:
+        import nam.models  # noqa: F401
+        import torch  # noqa: F401
+    except ImportError:
+        return False, "pip install 'openpedalboard[nam]' (PyTorch, ~1 GB)"
+    return True, ""
+
+
 class NAMLoader(PluginLoader):
+    """Carrega ``.nam`` com o motor nativo (plugin LV2 em C++) e, na falta dele, PyTorch.
+
+    ``OPENPEDALBOARD_NAM_ENGINE=torch`` (ou ``lv2``) força um dos motores.
+    """
+
     format_name = "Modelo NAM"
     extensions = (".nam",)
     pedal_type = "nam"
 
+    def _engines(self) -> list[str]:
+        forced = os.environ.get("OPENPEDALBOARD_NAM_ENGINE", "").strip().lower()
+        return [forced] if forced in ("lv2", "torch") else ["lv2", "torch"]
+
+    def engine_status(self) -> dict[str, tuple[bool, str]]:
+        from openpedalboard.pedals.nam_lv2 import native_nam_status
+
+        return {"lv2": native_nam_status(), "torch": torch_nam_status()}
+
     def is_available(self):
-        try:
-            import nam.models  # noqa: F401
-            import torch  # noqa: F401
-        except ImportError:
-            return False, "instale com: pip install 'openpedalboard[nam]'"
-        return True, ""
+        status = self.engine_status()
+        for engine in self._engines():
+            if status[engine][0]:
+                return True, ""
+        return False, (
+            "motor nativo indisponível: " + status["lv2"][1]
+            + "\n(alternativa lenta: " + status["torch"][1] + ")"
+        )
+
+    def short_status(self) -> str:
+        status = self.engine_status()
+        for engine in self._engines():
+            if status[engine][0]:
+                return "motor nativo C++" if engine == "lv2" else "PyTorch (lento)"
+        return "instale neural-amp-modeler-lv2 (veja openpedalboard --check)"
 
     def load(self, path):
-        return NAMPedal(path)
+        status = self.engine_status()
+        for engine in self._engines():
+            if not status[engine][0]:
+                continue
+            if engine == "lv2":
+                from openpedalboard.pedals.nam_lv2 import NAMNativePedal
+
+                return NAMNativePedal(path)
+            return NAMPedal(path)
+        raise RuntimeError(self.is_available()[1])
 
 
 # ====================================================== IR (gabinete/caixa)

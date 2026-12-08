@@ -37,6 +37,12 @@ def run_checks() -> int:
     for loader in registry.loaders():
         ok, reason = loader.is_available()
         print(f"  {'✔' if ok else '✖'} {loader.format_name}" + ("" if ok else f": {reason}"))
+        if hasattr(loader, "engine_status"):
+            labels = {"lv2": "motor nativo C++ (neural-amp-modeler-lv2)",
+                      "torch": "motor PyTorch (reserva, lento)"}
+            for engine, (e_ok, e_reason) in loader.engine_status().items():
+                detail = "" if e_ok else ": " + e_reason.split("\n")[0]
+                print(f"      {'✔' if e_ok else '✖'} {labels[engine]}{detail}")
     _try("Plugins LV2 instalados", _lv2_count)
     print("Áudio:")
     _try("Dispositivos", _devices)

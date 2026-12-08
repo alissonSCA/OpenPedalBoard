@@ -259,6 +259,8 @@ class MainWindow(QMainWindow):
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Não foi possível importar", f"{Path(path).name}\n\n{exc}")
             return
+        if getattr(pedal, "engine", None):
+            self.statusBar().showMessage(f"{pedal.name}: motor {pedal.engine}", 8000)
         if self.engine.running and getattr(pedal, "model_sample_rate", None):
             if pedal.model_sample_rate != self.engine.settings.sample_rate:
                 self.statusBar().showMessage(

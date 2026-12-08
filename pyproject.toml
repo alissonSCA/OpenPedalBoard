@@ -27,7 +27,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Modelos NAM (.nam) usam o pacote oficial do Neural Amp Modeler (PyTorch).
+# Reserva para modelos NAM (.nam) quando o plugin neural-amp-modeler-lv2 não está
+# instalado: pacote oficial do Neural Amp Modeler (PyTorch, ~1 GB).
 nam = ["neural-amp-modeler>=0.10", "torch>=2.0"]
 dev = ["pytest>=7", "ruff>=0.4"]
 

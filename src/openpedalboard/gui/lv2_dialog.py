@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from openpedalboard.pedals.lv2 import LV2Host, LV2PluginInfo
+from openpedalboard.pedals.nam_lv2 import NAM_LV2_URI
 
 URI_ROLE = Qt.ItemDataRole.UserRole + 1
 
@@ -68,6 +69,9 @@ class LV2Dialog(QDialog):
             if not info.supported:
                 item.setFlags(Qt.ItemFlag.NoItemFlags)
                 item.setText(f"{info.name} — {info.reason}")
+            elif info.uri == NAM_LV2_URI:  # precisa de um modelo: entra pelo Ctrl+I
+                item.setFlags(Qt.ItemFlag.NoItemFlags)
+                item.setText(f"{info.name} — instalado ✔ (use Importar NAM / IR…, Ctrl+I)")
             self.list.addItem(item)
             shown += 1
         total = sum(p.supported for p in self.plugins)
