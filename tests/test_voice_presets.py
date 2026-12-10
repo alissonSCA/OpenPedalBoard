@@ -6,12 +6,12 @@ import pytest
 from openpedalboard.app import main
 from openpedalboard.core import preset
 from openpedalboard.core.chain import PedalChain
-from openpedalboard.core.factory import VOICE_DIR, find_factory_preset, grouped_factory_presets
+from openpedalboard.core.preset_library import BUNDLED_DIR, find_preset, grouped_presets
 from openpedalboard.core.registry import registry
 from openpedalboard.render import render, synth_voice
 
 SR = 48000
-GROUPS = grouped_factory_presets(VOICE_DIR)
+GROUPS = grouped_presets(BUNDLED_DIR)["Efeitos de voz"]
 PRESETS = [p for items in GROUPS.values() for p in items]
 VOICE = synth_voice(SR)
 # Pedais com latência perceptível não entram em preset de voz (uso ao vivo em chamada)
@@ -53,7 +53,7 @@ def test_meeting_preset_gates_background_noise():
     noise = 0.001 * rng.normal(size=t.size) + 0.001 * np.sin(2 * np.pi * 60 * t)
     noise = noise.astype(np.float32)[np.newaxis, :]  # ~-57 dBFS de chiado + zumbido
     chain = PedalChain()
-    preset.load_preset(chain, find_factory_preset("reunião limpa").path)
+    preset.load_preset(chain, find_preset("reunião limpa", BUNDLED_DIR).path)
     gated = render(chain, noise, SR)[:, SR:]
     next(p for p in chain if p.type_id == "noise_gate").enabled = False
     open_ = render(chain, noise, SR)[:, SR:]
@@ -62,8 +62,8 @@ def test_meeting_preset_gates_background_noise():
 
 
 def test_find_voice_preset():
-    assert find_factory_preset("robo").title == "Voz: engraçados – Robô"
-    assert find_factory_preset("esquilo").name == "Esquilo (gás hélio)"
+    assert find_preset("robo", BUNDLED_DIR).name == "Robô"
+    assert find_preset("esquilo", BUNDLED_DIR).name == "Esquilo (gás hélio)"
 
 
 def test_cli_render_voice_preset(tmp_path, capsys):

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Intro de Nothing Else Matters",
+  "group": "Metal",
+  "description": "Limpo de balada para o dedilhado em Mi menor: compressão leve, chorus sutil e sala. Para “Nothing Else Matters” (Metallica).",
+  "notes": "Dica: Captador do braço, dedilhado leve. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "guitarra",
+  "tags": [
+    "limpo",
+    "metallica"
+  ],
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 70.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -64.0,
+        "release_ms": 200.0
+      },
+      "state": {}
+    },
+    {
+      "type": "compressor",
+      "name": "Compressor",
+      "enabled": true,
+      "params": {
+        "threshold_db": -24.0,
+        "ratio": 3.0,
+        "attack_ms": 8.0,
+        "release_ms": 150.0,
+        "makeup_db": 3.0
+      },
+      "state": {}
+    },
+    {
+      "type": "amp",
+      "name": "Amp",
+      "enabled": true,
+      "params": {
+        "gain_db": 0.0,
+        "bass_db": 1.0,
+        "mid_db": -1.0,
+        "treble_db": 2.0,
+        "presence_db": 1.0,
+        "tight_hz": 80.0,
+        "level_db": 8.9
+      },
+      "state": {}
+    },
+    {
+      "type": "ir",
+      "name": "Caixa 1x12",
+      "enabled": true,
+      "params": {
+        "mix": 1,
+        "low_cut_hz": 70.0,
+        "high_cut_hz": 9000.0,
+        "level_db": 0.0
+      },
+      "state": {
+        "path": "ir/combo-1x12-limpo.wav"
+      }
+    },
+    {
+      "type": "chorus",
+      "name": "Chorus",
+      "enabled": true,
+      "params": {
+        "rate_hz": 0.6,
+        "depth": 0.25,
+        "mix": 0.25
+      },
+      "state": {}
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.55,
+        "damping": 0.4,
+        "mix": 0.25
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ]
+}

@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: úteis – Locutor de estádio",
+  "name": "Locutor de estádio",
+  "group": "Voz: úteis",
+  "description": "Anúncio no ginásio: médios na frente, eco curto e reverb enorme.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -88,7 +94,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: úteis",
-  "description": "Anúncio no ginásio: médios na frente, eco curto e reverb enorme."
+  ]
 }

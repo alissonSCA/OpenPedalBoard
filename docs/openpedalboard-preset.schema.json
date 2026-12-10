@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
+  "title": "OpenPedalBoard preset (.opb.json)",
+  "description": "An ordered chain of pedals with their knob values. See docs/preset-format.md.",
+  "type": "object",
+  "required": ["format", "version", "pedals"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "format": {"const": "openpedalboard-preset"},
+    "version": {"const": 1},
+    "name": {"type": "string", "description": "Name shown in the Presets menu."},
+    "group": {"type": "string", "description": "Submenu inside the pack (e.g. \"Metal\")."},
+    "description": {"type": "string", "description": "What the tone is for; shown in the status bar."},
+    "notes": {"type": "string", "description": "Playing tips, gear suggestions, credits."},
+    "author": {"type": "string"},
+    "license": {"type": "string", "description": "SPDX identifier, e.g. CC0-1.0 or CC-BY-4.0."},
+    "instrument": {"type": "string", "examples": ["guitarra", "baixo", "violão", "voz", "teclado"]},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "pedals": {
+      "type": "array",
+      "description": "Signal flows from the first to the last pedal.",
+      "items": {"$ref": "#/$defs/pedal"}
+    }
+  },
+  "$defs": {
+    "pedal": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Pedal type id: a built-in (amp, overdrive, delay...) or a file/plugin type (ir, nam, vst3, lv2).",
+          "examples": ["highpass", "noise_gate", "compressor", "limiter", "boost", "overdrive",
+                       "fuzz", "amp", "eq3", "lowpass", "chorus", "phaser", "tremolo", "vibrato",
+                       "pitch_shifter", "ring_mod", "bitcrusher", "delay", "reverb", "ir", "nam",
+                       "vst3", "lv2"]
+        },
+        "name": {"type": "string", "description": "Label printed on the pedal."},
+        "enabled": {"type": "boolean", "default": true, "description": "false = bypassed."},
+        "params": {
+          "type": "object",
+          "description": "Knob values in real units (dB, Hz, ms, 0..1). Unknown keys are ignored; values are clamped to the knob range.",
+          "additionalProperties": {"type": "number"}
+        },
+        "state": {
+          "type": "object",
+          "description": "Extra state for file/plugin pedals.",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "IR/NAM/VST3 file. Relative paths are resolved against the folder of the preset file, so a folder with presets + files can be shared as is."
+            },
+            "library": {"type": "string", "description": "Path relative to the app library (library/nam, library/ir)."},
+            "uri": {"type": "string", "description": "LV2 plugin URI."},
+            "raw_state": {"type": "string", "description": "Base64 plugin state (VST3)."}
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  }
+}

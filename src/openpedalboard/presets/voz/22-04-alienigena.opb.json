@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: engraçados – Alienígena",
+  "name": "Alienígena",
+  "group": "Voz: engraçados",
+  "description": "Voz mais aguda, modulada em anel a 380 Hz, com phaser e eco.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -85,7 +91,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: engraçados",
-  "description": "Voz mais aguda, modulada em anel a 380 Hz, com phaser e eco."
+  ]
 }

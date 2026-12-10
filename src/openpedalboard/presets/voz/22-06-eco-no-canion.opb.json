@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: engraçados – Eco no cânion",
+  "name": "Eco no cânion",
+  "group": "Voz: engraçados",
+  "description": "Grite do alto da montanha: repetições longas que somem aos poucos.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -75,7 +81,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: engraçados",
-  "description": "Grite do alto da montanha: repetições longas que somem aos poucos."
+  ]
 }

@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: engraçados – Videogame 8-bit",
+  "name": "Videogame 8-bit",
+  "group": "Voz: engraçados",
+  "description": "Personagem de jogo antigo: 4 bits, taxa de amostragem baixa e um tom acima.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -72,7 +78,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: engraçados",
-  "description": "Personagem de jogo antigo: 4 bits, taxa de amostragem baixa e um tom acima."
+  ]
 }

@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: úteis – Reunião limpa",
+  "name": "Reunião limpa",
+  "group": "Voz: úteis",
+  "description": "Para chamadas: corta ronco e ruído de fundo nas pausas e deixa a fala clara. Latência zero. Se o ruído ainda passar, suba o Threshold do Noise Gate.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -66,7 +72,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: úteis",
-  "description": "Para chamadas: corta ronco e ruído de fundo nas pausas e deixa a fala clara. Latência zero. Se o ruído ainda passar, suba o Threshold do Noise Gate."
+  ]
 }

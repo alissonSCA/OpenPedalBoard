@@ -1,0 +1,87 @@
+{
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Base de Back in Black",
+  "group": "Hard rock",
+  "description": "Pouco ganho e muito volume: acordes abertos e definidos, quase limpo ao tocar leve. Para “Back in Black” (AC/DC).",
+  "notes": "Dica: Captador da ponte; o 'drive' vem da força da palhetada. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "guitarra",
+  "tags": [
+    "base",
+    "ac-dc"
+  ],
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 80.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -52.0,
+        "release_ms": 80.0
+      },
+      "state": {}
+    },
+    {
+      "type": "amp",
+      "name": "Amp",
+      "enabled": true,
+      "params": {
+        "gain_db": 22.0,
+        "bass_db": 0.0,
+        "mid_db": 3.0,
+        "treble_db": 2.0,
+        "presence_db": 2.0,
+        "tight_hz": 130.0,
+        "level_db": -8.2
+      },
+      "state": {}
+    },
+    {
+      "type": "ir",
+      "name": "Caixa 4x12",
+      "enabled": true,
+      "params": {
+        "mix": 1,
+        "low_cut_hz": 70.0,
+        "high_cut_hz": 9000.0,
+        "level_db": 0.0
+      },
+      "state": {
+        "path": "ir/caixa-4x12-fechada.wav"
+      }
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.3,
+        "damping": 0.6,
+        "mix": 0.08
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Timbres de músicas (guitarra)",
+  "version": 1,
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "description": "Pontos de partida para tocar trechos de músicas conhecidas. Só pedais embutidos + IRs sintéticas próprias; troque o Amp por um modelo NAM e o Cab IR por uma IR real para chegar ainda mais perto."
+}

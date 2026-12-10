@@ -1,0 +1,108 @@
+{
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Riff de Paranoid",
+  "group": "Rock clássico e blues",
+  "description": "Booster de agudos num amp no máximo: médio-agudo, áspero e cheio. Para “Paranoid” (Black Sabbath).",
+  "notes": "Dica: Captador da ponte, palm mute leve. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "guitarra",
+  "tags": [
+    "base",
+    "black-sabbath"
+  ],
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 80.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -46.0,
+        "release_ms": 80.0
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Treble Booster",
+      "enabled": true,
+      "params": {
+        "gain_db": 6.0
+      },
+      "state": {}
+    },
+    {
+      "type": "eq3",
+      "name": "EQ",
+      "enabled": true,
+      "params": {
+        "low_db": -2.0,
+        "mid_db": 3.0,
+        "mid_hz": 1500.0,
+        "high_db": 3.0
+      },
+      "state": {}
+    },
+    {
+      "type": "amp",
+      "name": "Amp",
+      "enabled": true,
+      "params": {
+        "gain_db": 42.0,
+        "bass_db": 1.0,
+        "mid_db": 5.0,
+        "treble_db": 0.0,
+        "presence_db": 0.0,
+        "tight_hz": 140.0,
+        "level_db": -5.2
+      },
+      "state": {}
+    },
+    {
+      "type": "ir",
+      "name": "Caixa 4x12",
+      "enabled": true,
+      "params": {
+        "mix": 1,
+        "low_cut_hz": 70.0,
+        "high_cut_hz": 9000.0,
+        "level_db": 0.0
+      },
+      "state": {
+        "path": "ir/caixa-4x12-fechada.wav"
+      }
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.3,
+        "damping": 0.6,
+        "mix": 0.08
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ]
+}

@@ -58,12 +58,16 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def is_in_library(path: str | Path) -> bool:
+def is_inside(path: str | Path, folder: str | Path) -> bool:
     try:
-        Path(path).expanduser().resolve().relative_to(library_dir().resolve())
+        Path(path).expanduser().resolve().relative_to(Path(folder).expanduser().resolve())
     except ValueError:
         return False
     return True
+
+
+def is_in_library(path: str | Path) -> bool:
+    return is_inside(path, library_dir())
 
 
 def relative_name(path: str | Path) -> str | None:

@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: úteis – Walkie-talkie",
+  "name": "Walkie-talkie",
+  "group": "Voz: úteis",
+  "description": "Rádio comunicador: faixa estreita, chiado digital e distorção.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -72,7 +78,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: úteis",
-  "description": "Rádio comunicador: faixa estreita, chiado digital e distorção."
+  ]
 }

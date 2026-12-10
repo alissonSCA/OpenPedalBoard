@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QScrollArea, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLayout, QScrollArea, QWidget
 
 from openpedalboard.core.chain import PedalChain
 from openpedalboard.core.registry import registry
@@ -38,6 +38,9 @@ class BoardCanvas(QWidget):
 
         self.row = QHBoxLayout(self)
         self.row.setContentsMargins(24, 30, 24, 30)
+        # o board cresce com a cadeia (e a barra de rolagem aparece) em vez de
+        # espremer os pedais uns sobre os outros quando a janela é estreita
+        self.row.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         self.row.setSpacing(28)
         self.input_jack = Jack("IN")
         self.output_jack = Jack("OUT")
