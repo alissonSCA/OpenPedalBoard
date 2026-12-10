@@ -1,0 +1,110 @@
+{
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Arpejos com chorus",
+  "group": "Limpos",
+  "description": "Limpo comprimido com chorus para arpejos que soam juntos.",
+  "notes": "Dica: Captador do meio, arpejos com abafamento leve. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "guitarra",
+  "tags": [
+    "limpo"
+  ],
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 70.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -62.0,
+        "release_ms": 200.0
+      },
+      "state": {}
+    },
+    {
+      "type": "compressor",
+      "name": "Compressor",
+      "enabled": true,
+      "params": {
+        "threshold_db": -24.0,
+        "ratio": 4.0,
+        "attack_ms": 5.0,
+        "release_ms": 150.0,
+        "makeup_db": 4.0
+      },
+      "state": {}
+    },
+    {
+      "type": "amp",
+      "name": "Amp",
+      "enabled": true,
+      "params": {
+        "gain_db": 6.0,
+        "bass_db": 0.0,
+        "mid_db": 0.0,
+        "treble_db": 2.0,
+        "presence_db": 1.0,
+        "tight_hz": 90.0,
+        "level_db": 5.1
+      },
+      "state": {}
+    },
+    {
+      "type": "ir",
+      "name": "Caixa 1x12",
+      "enabled": true,
+      "params": {
+        "mix": 1,
+        "low_cut_hz": 70.0,
+        "high_cut_hz": 9000.0,
+        "level_db": 0.0
+      },
+      "state": {
+        "path": "ir/combo-1x12-limpo.wav"
+      }
+    },
+    {
+      "type": "chorus",
+      "name": "Chorus",
+      "enabled": true,
+      "params": {
+        "rate_hz": 0.8,
+        "depth": 0.35,
+        "mix": 0.35
+      },
+      "state": {}
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.45,
+        "damping": 0.5,
+        "mix": 0.18
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ]
+}

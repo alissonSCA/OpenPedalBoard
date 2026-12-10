@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: engraçados – Robô",
+  "name": "Robô",
+  "group": "Voz: engraçados",
+  "description": "Ring mod em 55 Hz + phaser ressonante (metálico) + bits a menos.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -74,7 +80,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: engraçados",
-  "description": "Ring mod em 55 Hz + phaser ressonante (metálico) + bits a menos."
+  ]
 }

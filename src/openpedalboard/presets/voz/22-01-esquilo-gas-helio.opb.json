@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: engraçados – Esquilo (gás hélio)",
+  "name": "Esquilo (gás hélio)",
+  "group": "Voz: engraçados",
+  "description": "Voz aguda de desenho animado (+9 semitons).",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -64,7 +70,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: engraçados",
-  "description": "Voz aguda de desenho animado (+9 semitons)."
+  ]
 }

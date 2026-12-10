@@ -23,9 +23,9 @@ from PySide6.QtWidgets import (
 
 from openpedalboard import __version__
 from openpedalboard.audio.engine import AudioEngine, AudioSettings
-from openpedalboard.core import library, preset
+from openpedalboard.core import library, preset, preset_library
 from openpedalboard.core.chain import PedalChain
-from openpedalboard.core.factory import FactoryPreset, grouped_factory_presets
+from openpedalboard.core.preset_library import PresetEntry
 from openpedalboard.core.profiles import PROFILES, apply_profile
 from openpedalboard.core.registry import CATEGORY_LABELS, registry
 from openpedalboard.gui.board_widget import BoardWidget
@@ -69,7 +69,8 @@ class MainWindow(QMainWindow):
         self.resize(1200, 560)
         self.qsettings = QSettings("OpenPedalBoard", "OpenPedalBoard")
         self.preset_path: Path | None = None
-        self.factory_title: str | None = None  # preset de fábrica carregado
+        self.preset_meta: dict = {}  # grupo, descrição... preservados ao salvar
+        self.preset_name = ""
         self.dirty = False
 
         self.chain = PedalChain()
@@ -100,6 +101,10 @@ class MainWindow(QMainWindow):
         splitter.setSizes([230, 970])
         self.setCentralWidget(splitter)
 
+        try:  # 1ª execução (ou versão nova): copia os pacotes de presets do app
+            preset_library.install_bundled_packs()
+        except OSError as exc:
+            log.warning("Não foi possível instalar os presets do app: %s", exc)
         self._build_menus()
         self._build_toolbar()
         self._build_statusbar()
@@ -124,18 +129,8 @@ class MainWindow(QMainWindow):
         m_file.addSeparator()
         self._action(m_file, "Sai&r", self.close, QKeySequence.StandardKey.Quit)
 
-        m_factory = bar.addMenu("P&resets")
-        previous_dir = None
-        for group, items in grouped_factory_presets().items():
-            folder = items[0].path.parent
-            if previous_dir is not None and folder != previous_dir:
-                m_factory.addSeparator()  # guitarra em cima, voz embaixo
-            previous_dir = folder
-            submenu = m_factory.addMenu(group)
-            for item in items:
-                action = self._action(submenu, item.name,
-                                      lambda _=False, p=item: self.load_factory_preset(p))
-                action.setStatusTip(item.description)
+        self.presets_menu = bar.addMenu("P&resets")
+        self.rebuild_presets_menu()
 
         m_audio = bar.addMenu("Á&udio")
         self._action(m_audio, "&Entrada e saída…", self.configure_audio, "Ctrl+,")
@@ -165,6 +160,56 @@ class MainWindow(QMainWindow):
 
         m_help = bar.addMenu("A&juda")
         self._action(m_help, "&Sobre", self.about)
+
+    def rebuild_presets_menu(self) -> None:
+        """Lê a pasta de presets de novo e monta o menu Presets.
+
+        Cada pasta de 1º nível (pacote) vira uma seção; o campo ``group`` do
+        preset (ou a subpasta) vira submenu.
+        """
+        menu = self.presets_menu
+        menu.clear()
+        sections = preset_library.grouped_presets()
+        for index, (section, groups) in enumerate(sections.items()):
+            if index:
+                menu.addSeparator()
+            header = menu.addAction(section)  # título da seção (pacote)
+            header.setEnabled(False)
+            font = header.font()
+            font.setBold(True)
+            header.setFont(font)
+            for group, items in groups.items():
+                target = menu if group == section and len(groups) == 1 else menu.addMenu(group)
+                for item in items:
+                    action = self._action(target, item.name,
+                                          lambda _=False, p=item: self.load_library_preset(p))
+                    action.setStatusTip(item.description)
+                    action.setToolTip(item.description)
+        if not sections:
+            empty = menu.addAction("(nenhum preset na pasta)")
+            empty.setEnabled(False)
+        menu.addSeparator()
+        self._action(menu, "Abrir pasta de presets", self.open_presets_folder)
+        self._action(menu, "Recarregar presets da pasta", self.rebuild_presets_menu, "Ctrl+R")
+        self._action(menu, "Restaurar presets que vêm com o app…", self.restore_bundled_presets)
+        menu.setToolTipsVisible(True)
+
+    def open_presets_folder(self) -> None:
+        folder = preset_library.presets_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    def restore_bundled_presets(self) -> None:
+        answer = QMessageBox.question(
+            self, "Restaurar presets do app",
+            "Recolocar os presets que vêm com o OpenPedalBoard na pasta de presets?\n\n"
+            "Presets do app que você alterou ou apagou voltam ao original. "
+            "Os presets que você criou não são mexidos.",
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        preset_library.install_bundled_packs(force=True)
+        self.rebuild_presets_menu()
 
     def _action(self, menu, text, slot, shortcut=None) -> QAction:
         action = QAction(text, self)
@@ -300,43 +345,40 @@ class MainWindow(QMainWindow):
         if not self._confirm_discard():
             return
         apply_profile(self.chain, name)
-        self.preset_path = None
-        self.factory_title = None
+        self._set_preset(None)
+
+    # ------------------------------------------------------------ Presets
+    def _set_preset(self, path: Path | None, name: str = "", meta: dict | None = None) -> None:
+        self.preset_path = path
+        self.preset_name = name
+        self.preset_meta = dict(meta or {})
         self.dirty = False
         self._update_title()
 
-    # ------------------------------------------------------------ Presets
     def new_board(self) -> None:
         if self._confirm_discard():
             self.chain.clear()
-            self.preset_path = None
-            self.factory_title = None
-            self.dirty = False
-            self._update_title()
+            self._set_preset(None)
 
     def open_preset(self) -> None:
         if not self._confirm_discard():
             return
-        start = self.qsettings.value("last_preset_dir", str(Path.home()))
+        start = self.qsettings.value("last_preset_dir", str(preset_library.presets_dir()))
         path, _ = QFileDialog.getOpenFileName(
             self, "Abrir preset", start,
             f"Preset OpenPedalBoard (*{preset.PRESET_EXTENSION} *.json)",
         )
         if not path:
             return
-        try:
-            warnings = preset.load_preset(self.chain, path)
-        except Exception as exc:  # noqa: BLE001
-            QMessageBox.warning(self, "Erro ao abrir preset", str(exc))
+        if not self._load_preset_file(Path(path)):
             return
-        if warnings:
-            QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
-        self.preset_path = Path(path)
-        self.factory_title = None
-        self.qsettings.setValue("last_preset_dir", str(self.preset_path.parent))
+        self.qsettings.setValue("last_preset_dir", str(Path(path).parent))
         # preset antigo apontando para NAM/IR fora da biblioteca: copia agora,
         # enquanto o original ainda existe, e pede para salvar o preset.
-        adopted = registry.adopt_into_library(self.chain)
+        # Arquivos que ficam junto dos presets (ex.: ir/ de um pacote) ficam lá.
+        adopted = registry.adopt_into_library(self.chain,
+                                              keep_under=[preset_library.presets_dir(),
+                                                          Path(path).parent])
         self.dirty = adopted > 0
         if adopted:
             self.statusBar().showMessage(
@@ -345,36 +387,42 @@ class MainWindow(QMainWindow):
             )
         self._update_title()
 
-    def load_factory_preset(self, item: FactoryPreset) -> None:
-        """Carrega um preset de fábrica. Salvar pede um novo arquivo (não sobrescreve)."""
-        if not self._confirm_discard():
-            return
+    def _load_preset_file(self, path: Path) -> bool:
         try:
-            warnings = preset.load_preset(self.chain, item.path)
+            data = preset.read_preset(path)
+            warnings = preset.load_preset_dict(self.chain, data)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Erro ao abrir preset", str(exc))
-            return
+            return False
         if warnings:
             QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
-        self.preset_path = None
-        self.factory_title = item.title
-        self.dirty = False
-        self._update_title()
-        tip = item.description
-        if item.amp_suggestion:
-            tip += f"  Sugestão de amp/IR: {item.amp_suggestion}"
-        self.statusBar().showMessage(tip, 15000)
+        self._set_preset(path, data.get("name", ""), preset.metadata_of(data))
+        return True
+
+    def load_library_preset(self, item: PresetEntry) -> None:
+        """Abre um preset da pasta de presets (menu Presets)."""
+        if not self._confirm_discard() or not self._load_preset_file(item.path):
+            return
+        tip = " ".join(t for t in (item.description, item.notes) if t)
+        if tip:
+            self.statusBar().showMessage(tip, 20000)
 
     def save_preset(self) -> bool:
         if self.preset_path is None:
             return self.save_preset_as()
-        preset.save_preset(self.chain, self.preset_path)
+        try:
+            preset.save_preset(self.chain, self.preset_path, self.preset_name, self.preset_meta)
+        except OSError as exc:
+            QMessageBox.warning(self, "Erro ao salvar preset", str(exc))
+            return False
         self.dirty = False
         self._update_title()
+        if library.is_inside(self.preset_path, preset_library.presets_dir()):
+            self.rebuild_presets_menu()
         return True
 
     def save_preset_as(self) -> bool:
-        start = self.qsettings.value("last_preset_dir", str(Path.home()))
+        start = self.qsettings.value("last_preset_dir", str(preset_library.presets_dir()))
         path, _ = QFileDialog.getSaveFileName(
             self, "Salvar preset", start, f"Preset OpenPedalBoard (*{preset.PRESET_EXTENSION})"
         )
@@ -383,6 +431,7 @@ class MainWindow(QMainWindow):
         if not path.endswith(preset.PRESET_EXTENSION):
             path += preset.PRESET_EXTENSION
         self.preset_path = Path(path)
+        self.preset_name = ""  # o nome passa a ser o do arquivo
         self.qsettings.setValue("last_preset_dir", str(self.preset_path.parent))
         return self.save_preset()
 
@@ -400,7 +449,7 @@ class MainWindow(QMainWindow):
         self._update_title()
 
     def _update_title(self) -> None:
-        name = self.preset_path.name if self.preset_path else (self.factory_title or "sem título")
+        name = self.preset_name or (self.preset_path.name if self.preset_path else "sem título")
         self.setWindowTitle(f"OpenPedalBoard — {name}{' *' if self.dirty else ''}")
 
     # ------------------------------------------------------------ Afinador

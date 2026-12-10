@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: úteis – Voz quente (canto)",
+  "name": "Voz quente (canto)",
+  "group": "Voz: úteis",
+  "description": "Para cantar: compressão suave, brilho, slapback curto e sala média.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -88,7 +94,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: úteis",
-  "description": "Para cantar: compressão suave, brilho, slapback curto e sala média."
+  ]
 }

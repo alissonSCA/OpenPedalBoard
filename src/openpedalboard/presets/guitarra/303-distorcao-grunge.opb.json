@@ -1,0 +1,97 @@
+{
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Distorção grunge",
+  "group": "Alto ganho",
+  "description": "Pedal de distorção na frente de um amp com médios cavados: parede de power chords.",
+  "notes": "Dica: Captador da ponte, power chords abertos. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "guitarra",
+  "tags": [
+    "base"
+  ],
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 90.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -44.0,
+        "release_ms": 60.0
+      },
+      "state": {}
+    },
+    {
+      "type": "overdrive",
+      "name": "Distorção",
+      "enabled": true,
+      "params": {
+        "drive_db": 30.0,
+        "tone_hz": 3000.0,
+        "level_db": -12.0
+      },
+      "state": {}
+    },
+    {
+      "type": "amp",
+      "name": "Amp",
+      "enabled": true,
+      "params": {
+        "gain_db": 26.0,
+        "bass_db": 3.0,
+        "mid_db": -4.0,
+        "treble_db": 1.0,
+        "presence_db": 1.0,
+        "tight_hz": 100.0,
+        "level_db": -7.9
+      },
+      "state": {}
+    },
+    {
+      "type": "ir",
+      "name": "Caixa 4x12",
+      "enabled": true,
+      "params": {
+        "mix": 1,
+        "low_cut_hz": 70.0,
+        "high_cut_hz": 9000.0,
+        "level_db": 0.0
+      },
+      "state": {
+        "path": "ir/caixa-4x12-fechada.wav"
+      }
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.3,
+        "damping": 0.5,
+        "mix": 0.08
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ]
+}

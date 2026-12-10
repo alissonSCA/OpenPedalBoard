@@ -46,6 +46,52 @@ def synth_guitar_riff(sample_rate: int = 48000) -> np.ndarray:
     return (0.5 * audio / np.max(np.abs(audio))).astype(np.float32)[np.newaxis, :]
 
 
+def _pluck(freq: float, n: int, sample_rate: int, rng, amp: float = 0.5,
+           pick: float = 0.18, decay: float = 0.996) -> np.ndarray:
+    """Corda dedilhada (Karplus-Strong) com posição da palheta e captador.
+
+    ``pick`` é a posição da palhetada (fração da corda): cria o filtro pente
+    que dá o timbre de corda de aço em vez de "sintetizador".
+    """
+    period = max(2, int(round(sample_rate / freq)))
+    buf = rng.uniform(-amp, amp, period)
+    shift = max(1, int(pick * period))
+    buf = buf - np.roll(buf, shift)  # palheta em ``pick`` da corda
+    out = np.empty(n)
+    idx = 0
+    for i in range(n):
+        j = idx + 1 if idx + 1 < period else 0
+        out[i] = buf[idx]
+        buf[idx] = decay * 0.5 * (buf[idx] + buf[j])
+        idx = j
+    # captador: leve realce em ~3 kHz e corte acima (como um single/humbucker)
+    import pedalboard as pb
+
+    board = pb.Pedalboard([pb.PeakFilter(2800, 4.0, 1.2), pb.LowpassFilter(6000)])
+    return board(out.astype(np.float32), sample_rate).astype(np.float64)
+
+
+def synth_guitar_lead(sample_rate: int = 48000) -> np.ndarray:
+    """Frase de solo sintetizada (pentatônica de Lá, regiões médias/agudas), shape (1, n).
+
+    Complementa :func:`synth_guitar_riff` (graves) para ouvir e igualar o
+    volume de presets de solo, onde as notas ficam entre A3 e A5.
+    """
+    rng = np.random.default_rng(5)
+    midi = [69, 72, 74, 76, 74, 72, 74, 79, 76, 81, 79, 76, 74, 76]
+    durs = [0.25, 0.25, 0.25, 0.5, 0.25, 0.25, 0.5, 0.25, 0.25, 0.75, 0.25, 0.25, 0.25, 1.4]
+    parts = [np.zeros(int(0.05 * sample_rate))]
+    for note, dur in zip(midi, durs, strict=True):
+        n = int(dur * sample_rate)
+        freq = 440.0 * 2 ** ((note - 69) / 12)
+        tone = _pluck(freq, n, sample_rate, rng, decay=0.9985)
+        env = np.ones(n)
+        env[-200:] = np.linspace(1, 0, 200)  # abafa ao trocar de nota
+        parts.append(tone * env)
+    audio = np.concatenate(parts + [np.zeros(sample_rate)])
+    return (0.45 * audio / np.max(np.abs(audio))).astype(np.float32)[np.newaxis, :]
+
+
 def synth_voice(sample_rate: int = 48000) -> np.ndarray:
     """Frase "falada" sintética (~4,5 s + 1 s de silêncio), shape (1, n).
 

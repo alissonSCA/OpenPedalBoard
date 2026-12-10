@@ -16,27 +16,42 @@ def _list_devices() -> int:
     return 0
 
 
+def _install_presets() -> None:
+    from openpedalboard.core.preset_library import install_bundled_packs
+
+    try:
+        install_bundled_packs()
+    except OSError as exc:
+        logging.getLogger(__name__).warning("Presets do app não instalados: %s", exc)
+
+
 def _resolve_preset(name: str) -> str:
-    """Aceita caminho de arquivo ou nome de preset de fábrica ("metallica drive solo")."""
+    """Aceita caminho de arquivo ou nome de um preset da pasta ("lead britanico")."""
     from pathlib import Path
 
-    from openpedalboard.core.factory import find_factory_preset
+    from openpedalboard.core.preset_library import find_preset
 
     if Path(name).exists():
         return name
-    found = find_factory_preset(name)
+    _install_presets()
+    found = find_preset(name)
     if found is None:
         raise SystemExit(f"Preset não encontrado: {name!r} (veja --list-presets)")
     return str(found.path)
 
 
 def _list_presets() -> int:
-    from openpedalboard.core.factory import grouped_factory_presets
+    from openpedalboard.core.preset_library import grouped_presets, presets_dir
 
-    for group, items in grouped_factory_presets().items():
-        print(group)
-        for item in items:
-            print(f"  {item.path.name:62s} {item.name}")
+    _install_presets()
+    print(f"Pasta de presets: {presets_dir()}\n")
+    for section, groups in grouped_presets().items():
+        print(f"== {section} ==")
+        for group, items in groups.items():
+            if group != section:
+                print(f"  {group}")
+            for item in items:
+                print(f"    {item.name:44s} {item.path.name}")
     return 0
 
 
@@ -107,10 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="openpedalboard", description="Pedalboard virtual")
     parser.add_argument("--list-devices", action="store_true", help="lista dispositivos e sai")
     parser.add_argument("--check", action="store_true", help="verifica dependências e sai")
-    parser.add_argument("--preset", help="abre um preset ao iniciar (arquivo ou nome de fábrica,"
-                        " ex.: \"metallica drive solo\")")
+    parser.add_argument("--preset", help="abre um preset ao iniciar (arquivo ou nome de preset da"
+                        " pasta, ex.: \"lead britanico\")")
     parser.add_argument("--list-presets", action="store_true",
-                        help="lista os presets de fábrica e sai")
+                        help="lista os presets da pasta de presets e sai")
     parser.add_argument("--render", metavar="SAIDA.wav",
                         help="processa áudio offline pela cadeia e grava em SAIDA.wav (sem GUI)")
     parser.add_argument("--input", metavar="ENTRADA.wav",
@@ -146,7 +161,6 @@ def main(argv: list[str] | None = None) -> int:
 
     import openpedalboard.pedals  # noqa: F401  registra pedais e loaders
     from openpedalboard import branding
-    from openpedalboard.core import preset
     from openpedalboard.gui.icon import app_icon
     from openpedalboard.gui.main_window import MainWindow
     from openpedalboard.gui.style import APP_STYLESHEET
@@ -160,7 +174,9 @@ def main(argv: list[str] | None = None) -> int:
     app.setStyleSheet(APP_STYLESHEET)
     window = MainWindow()
     if args.preset:
-        preset.load_preset(window.chain, _resolve_preset(args.preset))
+        from pathlib import Path
+
+        window._load_preset_file(Path(_resolve_preset(args.preset)))
     window.show()
     return app.exec()
 

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
+  "format": "openpedalboard-preset",
+  "version": 1,
+  "name": "Lead de arpejo",
+  "group": "Solos",
+  "description": "Crunch cantado para frases e arpejos melódicos: médios na frente.",
+  "notes": "Dica: Captador do braço; abaixe o volume da guitarra se embolar. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "guitarra",
+  "tags": [
+    "solo"
+  ],
+  "pedals": [
+    {
+      "type": "highpass",
+      "name": "Low Cut",
+      "enabled": true,
+      "params": {
+        "cutoff_hz": 80.0
+      },
+      "state": {}
+    },
+    {
+      "type": "noise_gate",
+      "name": "Noise Gate",
+      "enabled": true,
+      "params": {
+        "threshold_db": -52.0,
+        "release_ms": 80.0
+      },
+      "state": {}
+    },
+    {
+      "type": "amp",
+      "name": "Amp",
+      "enabled": true,
+      "params": {
+        "gain_db": 30.0,
+        "bass_db": 1.0,
+        "mid_db": 3.0,
+        "treble_db": 0.0,
+        "presence_db": 1.0,
+        "tight_hz": 110.0,
+        "level_db": -2.8
+      },
+      "state": {}
+    },
+    {
+      "type": "ir",
+      "name": "Caixa 4x12",
+      "enabled": true,
+      "params": {
+        "mix": 1,
+        "low_cut_hz": 70.0,
+        "high_cut_hz": 9000.0,
+        "level_db": 0.0
+      },
+      "state": {
+        "path": "ir/caixa-4x12-fechada.wav"
+      }
+    },
+    {
+      "type": "delay",
+      "name": "Delay",
+      "enabled": true,
+      "params": {
+        "time_ms": 380.0,
+        "feedback": 0.2,
+        "mix": 0.12
+      },
+      "state": {}
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.4,
+        "damping": 0.6,
+        "mix": 0.15
+      },
+      "state": {}
+    },
+    {
+      "type": "limiter",
+      "name": "Limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -2.0,
+        "release_ms": 100.0
+      },
+      "state": {}
+    }
+  ]
+}

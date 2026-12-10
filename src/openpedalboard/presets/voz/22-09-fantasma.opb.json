@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: engraçados – Fantasma",
+  "name": "Fantasma",
+  "group": "Voz: engraçados",
+  "description": "Sussurro do além: abafado, flutuando e com reverb gigante.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -83,7 +89,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: engraçados",
-  "description": "Sussurro do além: abafado, flutuando e com reverb gigante."
+  ]
 }

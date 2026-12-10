@@ -1,6 +1,6 @@
-"""Gera os presets de voz em ``src/openpedalboard/presets/voz``.
+"""Gera o pacote de presets de voz em ``src/openpedalboard/presets/voz``.
 
-Mesma ideia de ``gerar_presets_fabrica.py``: monta cada cadeia com pedais
+Mesma ideia de ``gerar_presets_guitarra.py``: monta cada cadeia com pedais
 embutidos, iguala o volume (renderizando a voz sintetizada de
 ``openpedalboard.render.synth_voice``) e grava o JSON. Para mudar um preset,
 edite a tabela abaixo e rode::
@@ -14,18 +14,21 @@ média metade da janela (12–25 ms aqui); o resto é praticamente instantâneo.
 
 from __future__ import annotations
 
-import json
-
 import numpy as np
-from gerar_presets_fabrica import build, slug
+from presets_comum import build, clear_presets, pack_dir, slug, write_pack_info, write_preset
 
-import openpedalboard.pedals  # noqa: F401  registra os pedais
 from openpedalboard.core.chain import PedalChain
-from openpedalboard.core.factory import VOICE_DIR
-from openpedalboard.core.preset import PRESET_EXTENSION, chain_to_dict
 from openpedalboard.render import render, synth_voice
 
 SR = 48000
+VOICE_DIR = pack_dir("voz")
+PACK_INFO = {
+    "name": "Efeitos de voz",
+    "version": 1,
+    "author": "OpenPedalBoard",
+    "license": "CC0-1.0",
+    "description": "Voz útil (podcast, reunião, telefone...) e engraçada (esquilo, robô...).",
+}
 TARGET_DB = -20.0  # RMS alvo na voz sintetizada (parecido com a voz sem efeito)
 SPOKEN = int(4.5 * SR)  # trecho com fala (o resto é cauda)
 
@@ -184,20 +187,17 @@ def level_match(chain: PedalChain, audio: np.ndarray) -> None:
 
 def main() -> None:
     audio = synth_voice(SR)
-    VOICE_DIR.mkdir(parents=True, exist_ok=True)
-    for old in VOICE_DIR.glob(f"*{PRESET_EXTENSION}"):
-        old.unlink()
+    clear_presets(VOICE_DIR)
+    write_pack_info(VOICE_DIR, PACK_INFO)
     for g_index, (group, items) in enumerate(GROUPS.items(), start=21):
         for i_index, (name, description, spec) in enumerate(items, start=1):
             chain = build(spec)
             level_match(chain, audio)
-            data = chain_to_dict(chain, f"{group} – {name}")
-            data["group"] = group
-            data["description"] = description
-            filename = f"{g_index:02d}-{i_index:02d}-{slug(name)}{PRESET_EXTENSION}"
-            text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-            (VOICE_DIR / filename).write_text(text, encoding="utf-8")
-            print(f"{filename:45s} {rms_db(chain, audio):6.1f} dBFS")
+            metadata = {"group": group, "description": description, "instrument": "voz",
+                        "author": PACK_INFO["author"], "license": PACK_INFO["license"]}
+            filename = f"{g_index:02d}-{i_index:02d}-{slug(name)}"
+            path = write_preset(chain, VOICE_DIR, filename, name, metadata)
+            print(f"{path.name:45s} {rms_db(chain, audio):6.1f} dBFS")
 
 
 if __name__ == "__main__":

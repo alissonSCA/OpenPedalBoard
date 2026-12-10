@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: engraçados – Monstro",
+  "name": "Monstro",
+  "group": "Voz: engraçados",
+  "description": "Voz grossa e cavernosa (−8 semitons) com um pouco de rosnado.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -86,7 +92,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: engraçados",
-  "description": "Voz grossa e cavernosa (−8 semitons) com um pouco de rosnado."
+  ]
 }

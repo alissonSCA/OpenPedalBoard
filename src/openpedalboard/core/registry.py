@@ -140,14 +140,18 @@ class PedalRegistry:
             pedal.name = Path(path).stem
         return pedal
 
-    def adopt_into_library(self, pedals) -> int:
+    def adopt_into_library(self, pedals, keep_under=()) -> int:
         """Copia para a biblioteca os arquivos externos de pedais já carregados
         (ex.: preset antigo) e aponta os pedais para as cópias. Retorna quantos
-        pedais mudaram. Arquivos que não existem mais são ignorados."""
+        pedais mudaram. Arquivos que não existem mais são ignorados, assim como
+        os que estão dentro das pastas ``keep_under`` (ex.: a pasta de presets,
+        onde um pacote guarda as próprias IRs)."""
         changed = 0
         for pedal in pedals:
             path = getattr(pedal, "path", None)
             if not path or library.is_in_library(path) or not Path(path).is_file():
+                continue
+            if any(library.is_inside(path, folder) for folder in keep_under):
                 continue
             loader = next((l for l in self._loaders if l.pedal_type == pedal.type_id), None)
             if loader is None or not loader.library_kind:

@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: úteis – Telefone",
+  "name": "Telefone",
+  "group": "Voz: úteis",
+  "description": "Faixa de 400 Hz a 3,4 kHz com leve saturação, como ligação antiga.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -73,7 +79,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: úteis",
-  "description": "Faixa de 400 Hz a 3,4 kHz com leve saturação, como ligação antiga."
+  ]
 }

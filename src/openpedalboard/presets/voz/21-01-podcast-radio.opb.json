@@ -1,7 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Voz: úteis – Podcast / rádio",
+  "name": "Podcast / rádio",
+  "group": "Voz: úteis",
+  "description": "Voz de locutor: corpo nos graves, compressão firme e presença nos agudos.",
+  "author": "OpenPedalBoard",
+  "license": "CC0-1.0",
+  "instrument": "voz",
   "pedals": [
     {
       "type": "highpass",
@@ -66,7 +72,5 @@
       },
       "state": {}
     }
-  ],
-  "group": "Voz: úteis",
-  "description": "Voz de locutor: corpo nos graves, compressão firme e presença nos agudos."
+  ]
 }

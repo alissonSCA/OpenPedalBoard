@@ -25,8 +25,9 @@ It also works for **bass, acoustic guitar, voice and keys**.
   (JACK, ALSA, PulseAudio, WASAPI, ASIO, Core Audio), input and output device, instrument
   channel, stereo input, sample rate and buffer size.
 - **Built-in pedals** (via [Spotify pedalboard](https://github.com/spotify/pedalboard)):
-  Noise Gate, Compressor, Limiter, Clean Boost, Overdrive, Fuzz, 3-band EQ, Low Cut,
-  Chorus, Phaser, Tremolo, Delay and Reverb.
+  Noise Gate, Compressor, Limiter, Clean Boost, Overdrive, Fuzz, **Amp** (preamp with
+  4x oversampling and tone stack), 3-band EQ, Low Cut, Chorus, Phaser, Tremolo, Delay and
+  Reverb.
 - **Import open pedals and plugins**:
   - **NAM** (`.nam`): [Neural Amp Modeler](https://www.neuralampmodeler.com/) models
     for amps and drives, running on the native C++ engine of the
@@ -38,13 +39,15 @@ It also works for **bass, acoustic guitar, voice and keys**.
     (via `lilv`).
 - **Ready-made chains per instrument**: Guitarra (guitar), Baixo (bass), Violão
   (acoustic guitar), Voz (voice) and Teclado (keys).
-- **Presets** in JSON (`.opb.json`), including the paths of NAM/IR/VST3 files and the
-  internal state of VST3 plugins.
-- **Factory presets** (**Presets** menu): 24 boards inspired by artists' styles
-  (Guns N' Roses, Coldplay, Oasis, Red Hot Chili Peppers, Metallica, Nightwish,
-  Nirvana and Pop rock), each with *Clean*, *Drive base* and *Drive solo*.
-  They only use built-in pedals, so they work without any extra files. See
-  [Factory presets](#factory-presets).
+- **Presets are files in your presets folder**, loaded when the app starts: each user
+  has their own, can organize them in subfolders and share them. Open, documented JSON
+  format (`.opb.json`, with a JSON Schema), including NAM/IR/VST3 files (relative paths,
+  so a folder of presets + IRs is portable). See [Presets](#presets) and
+  [docs/preset-format.md](docs/preset-format.md).
+- **Guitar tones** (**Presets → Timbres de guitarra**): 26 ready-made tones from clean to
+  high gain (*Limpo de balada*, *Crunch britânico*, *Alto ganho apertado*, *Lead cantado
+  com delay*…). Built with the Amp pedal + cabinet IRs made from scratch for the project,
+  so they work without downloading anything.
 - **Voice effects** (**Presets → Voz: úteis / Voz: engraçados**, *useful / funny voice*):
   podcast, clean meeting, telephone, megaphone… plus chipmunk, monster, robot, alien,
   demon and more. Made for live use, including video calls. See
@@ -154,7 +157,7 @@ openpedalboard --list-devices  # list audio devices
 openpedalboard --check         # check dependencies
 openpedalboard --render out.wav [--input in.wav] [--profile Baixo | --preset x.opb.json]
 openpedalboard --preset mine.opb.json
-openpedalboard --list-presets  # factory presets (use the name with --preset)
+openpedalboard --list-presets  # presets in your presets folder (use the name with --preset)
 python -m openpedalboard       # alternative
 ```
 
@@ -165,26 +168,53 @@ python -m openpedalboard       # alternative
 4. Build the board: pick the **Instrumento** (instrument) in the toolbar or drag pedals
    from the library.
 
-### Factory presets
+### Presets
 
-**Presets → (style) → Clean / Drive base / Drive solo** menu. The status bar describes
-the tone and which NAM capture + IR goes well with it, in case you want to swap the
-Overdrive/Fuzz for a real amp. Saving (`Ctrl+S`) after making changes asks for a new
-file, so factory presets are never overwritten.
+Presets are `.opb.json` files in your **presets folder**; the **Presets** menu is built
+from it every time the app starts (or with **Presets → Recarregar presets da pasta**,
+`Ctrl+R`). **Presets → Abrir pasta de presets** opens it:
 
-All of them start with **Low Cut + Noise Gate** to tame 60 Hz hum. If you still hear
-hum when you stop playing, raise the gate's *Threshold*; if note tails are being cut,
-lower it. Levels are matched (*Drive solo* sits ~2 dB above the base). These are tones
-*inspired* by styles, not copies of anyone's gear.
+- Linux: `~/.local/share/OpenPedalBoard/presets`
+- macOS: `~/Library/Application Support/OpenPedalBoard/presets`
+- Windows: `%APPDATA%\OpenPedalBoard\presets`
+
+Files at the top of the folder show up under *Meus presets*; each subfolder is a
+section of the menu (a "pack"). `Ctrl+S` saves to the preset you opened; *Salvar preset
+como…* starts in the presets folder. To share, send the files (or a zipped folder with its
+`ir/` files). The format is documented in [docs/preset-format.md](docs/preset-format.md).
+
+The packs that come with the app (**Timbres de guitarra** and **Efeitos de
+voz**) are copied into that folder the first time the app starts. After that they are
+yours: edits are never overwritten and deleted presets don't come back
+(**Presets → Restaurar presets que vêm com o app…** puts them back).
+
+#### Guitar tones
+
+| Group | Presets |
+|---|---|
+| Limpos | Limpo brilhante · Limpo de balada · Limpo com chorus fundo · Limpo com chorus anos 90 · Arpejos com chorus · Funk seco · Delay pontilhado |
+| Crunch | Crunch de pouco ganho · Crunch britânico · Crunch setentista · Parede de guitarra · Crunch classe A · Amp pequeno no limite · Woman tone · Treble booster |
+| Alto ganho | Alto ganho apertado · Alto ganho moderno · Distorção grunge · Oitava abaixo + drive |
+| Solos | Lead cantado com delay · Lead de arpejo · Lead médio · Lead britânico · Lead de alto ganho · Fuzz macio espacial · Fuzz grosso de solo |
+
+Every preset follows `Low Cut → Noise Gate → (pedals) → Amp → Cab IR → modulation →
+delay → reverb → Limiter`, with matched levels (solos ~2 dB above rhythm parts). The
+status bar shows what the tone is for and a playing tip. They are made from scratch (no
+audio, tabs or gear captures from anyone): for an even more realistic tone, swap the
+**Amp** for a NAM capture and the cabinet for a real IR. Presets named after songs or
+artists are not shipped with the app; save your own in the presets folder.
+
+The three cabinet IRs (`caixa-4x12-fechada`, `caixa-2x12-aberta`, `combo-1x12-limpo`)
+are synthetic, generated by `tools/gerar_irs.py`, and released as CC0 like the presets.
 
 ```bash
 openpedalboard --list-presets
-openpedalboard --preset "metallica drive base"                 # open with the preset loaded
-openpedalboard --render solo.wav --preset "guns drive solo"    # try it without a sound card
+openpedalboard --preset "lead britanico"                       # open with the preset loaded
+openpedalboard --render solo.wav --preset "alto ganho apertado" # try it without a sound card
 ```
 
-To tweak all 24 files at once, edit the table in
-`tools/gerar_presets_fabrica.py` and run `python tools/gerar_presets_fabrica.py`.
+To change the shipped pack, edit the table in `tools/gerar_presets_guitarra.py`, run it,
+and bump `version` in `pack.json` so existing users get the update.
 
 ### Voice effects
 
@@ -287,7 +317,8 @@ src/openpedalboard/
 │   ├── pedal.py          # Pedal: base class (process, bypass, serialization)
 │   ├── chain.py          # PedalChain: thread-safe chain (snapshot for the audio thread)
 │   ├── registry.py       # pedal registry + PluginLoader (extension point)
-│   ├── preset.py         # save/open JSON presets
+│   ├── preset.py         # save/open JSON presets (.opb.json)
+│   ├── preset_library.py # user presets folder: shipped packs, listing, search
 │   ├── library.py        # app library (copies of imported NAM and IR files)
 │   └── profiles.py       # starting chains per instrument
 ├── audio/
@@ -296,10 +327,12 @@ src/openpedalboard/
 ├── pedals/
 │   ├── base.py           # PedalboardPedal: base for Spotify pedalboard effects
 │   ├── builtin.py        # built-in pedals
+│   ├── amp.py            # Amp: preamp with 4x oversampling + tone stack
 │   ├── special.py        # pitch shifter, vibrato, ring mod, bitcrusher, high cut
 │   ├── external.py       # NAM, IR and VST3 loader
 │   ├── nam_lv2.py        # native NAM: hosts neural-amp-modeler-lv2
 │   └── lv2.py            # LV2 host (lilv + urid:map, worker and options via ctypes)
+├── presets/              # preset packs shipped with the app (data, copied to the user folder)
 ├── render.py             # offline processing (--render)
 ├── diagnostics.py        # --check
 └── gui/                  # PySide6
