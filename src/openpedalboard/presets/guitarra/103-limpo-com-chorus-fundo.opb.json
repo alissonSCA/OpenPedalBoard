@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Riff de Nemo",
-  "group": "Metal",
-  "description": "Metal sinfônico: alto ganho moderno com grave firme e um pouco de ambiência. Para “Nemo” (Nightwish).",
-  "notes": "Dica: Captador da ponte, palhetada alternada. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Limpo com chorus fundo",
+  "group": "Limpos",
+  "description": "Chorus lento e bem fundo, som 'molhado' para riffs limpos.",
+  "notes": "Dica: Captador do braço; deixe as notas soarem. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "base",
-    "nightwish"
+    "limpo"
   ],
   "pedals": [
     {
@@ -19,7 +18,7 @@
       "name": "Low Cut",
       "enabled": true,
       "params": {
-        "cutoff_hz": 90.0
+        "cutoff_hz": 70.0
       },
       "state": {}
     },
@@ -28,17 +27,21 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -44.0,
-        "release_ms": 50.0
+        "threshold_db": -62.0,
+        "release_ms": 200.0
       },
       "state": {}
     },
     {
-      "type": "boost",
-      "name": "Tight Boost",
+      "type": "compressor",
+      "name": "Compressor",
       "enabled": true,
       "params": {
-        "gain_db": 4.0
+        "threshold_db": -22.0,
+        "ratio": 3.0,
+        "attack_ms": 8.0,
+        "release_ms": 150.0,
+        "makeup_db": 3.0
       },
       "state": {}
     },
@@ -47,13 +50,13 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 52.0,
-        "bass_db": 3.0,
-        "mid_db": -3.0,
-        "treble_db": 2.0,
-        "presence_db": 3.0,
-        "tight_hz": 160.0,
-        "level_db": -0.6
+        "gain_db": 6.0,
+        "bass_db": 2.0,
+        "mid_db": 0.0,
+        "treble_db": 0.0,
+        "presence_db": 0.0,
+        "tight_hz": 80.0,
+        "level_db": 3.0
       },
       "state": {}
     },
@@ -72,13 +75,24 @@
       }
     },
     {
+      "type": "chorus",
+      "name": "Chorus",
+      "enabled": true,
+      "params": {
+        "rate_hz": 0.5,
+        "depth": 0.75,
+        "mix": 0.6
+      },
+      "state": {}
+    },
+    {
       "type": "reverb",
       "name": "Reverb",
       "enabled": true,
       "params": {
-        "room_size": 0.5,
+        "room_size": 0.35,
         "damping": 0.5,
-        "mix": 0.1
+        "mix": 0.12
       },
       "state": {}
     },

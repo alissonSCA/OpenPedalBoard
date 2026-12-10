@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Solo de Don't Cry",
-  "group": "Hard rock",
-  "description": "Lead saturado e melódico, com boost para sustentar e delay de ~430 ms. Para “Don't Cry” (Guns N' Roses).",
-  "notes": "Dica: Captador da ponte; vibrato largo nas notas longas. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Delay pontilhado",
+  "group": "Limpos",
+  "description": "Limpo brilhante com delay de colcheia pontuada (~360 ms a 126 bpm) que 'preenche' as colcheias.",
+  "notes": "Dica: Palhetada em colcheias, abafando levemente; ajuste o Time ao andamento. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "solo",
-    "guns-n-roses"
+    "limpo"
   ],
   "pedals": [
     {
@@ -28,17 +27,21 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -50.0,
-        "release_ms": 80.0
+        "threshold_db": -60.0,
+        "release_ms": 150.0
       },
       "state": {}
     },
     {
-      "type": "boost",
-      "name": "Solo Boost",
+      "type": "compressor",
+      "name": "Compressor",
       "enabled": true,
       "params": {
-        "gain_db": 6.0
+        "threshold_db": -22.0,
+        "ratio": 3.0,
+        "attack_ms": 8.0,
+        "release_ms": 150.0,
+        "makeup_db": 3.0
       },
       "state": {}
     },
@@ -47,19 +50,19 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 40.0,
-        "bass_db": 1.0,
-        "mid_db": 4.0,
-        "treble_db": 0.0,
-        "presence_db": 1.0,
+        "gain_db": 12.0,
+        "bass_db": -1.0,
+        "mid_db": 1.0,
+        "treble_db": 3.0,
+        "presence_db": 2.0,
         "tight_hz": 110.0,
-        "level_db": -1.4
+        "level_db": -1.6
       },
       "state": {}
     },
     {
       "type": "ir",
-      "name": "Caixa 4x12",
+      "name": "Caixa 2x12",
       "enabled": true,
       "params": {
         "mix": 1,
@@ -68,7 +71,7 @@
         "level_db": 0.0
       },
       "state": {
-        "path": "ir/caixa-4x12-fechada.wav"
+        "path": "ir/caixa-2x12-aberta.wav"
       }
     },
     {
@@ -76,9 +79,9 @@
       "name": "Delay",
       "enabled": true,
       "params": {
-        "time_ms": 430.0,
-        "feedback": 0.32,
-        "mix": 0.22
+        "time_ms": 357.0,
+        "feedback": 0.35,
+        "mix": 0.38
       },
       "state": {}
     },
@@ -87,9 +90,9 @@
       "name": "Reverb",
       "enabled": true,
       "params": {
-        "room_size": 0.5,
-        "damping": 0.55,
-        "mix": 0.2
+        "room_size": 0.7,
+        "damping": 0.4,
+        "mix": 0.25
       },
       "state": {}
     },

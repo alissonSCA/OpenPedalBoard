@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Base de Under the Bridge",
-  "group": "Funk rock",
-  "description": "Limpo brilhante de Strat com compressão leve e um pouco de chorus. Para “Under the Bridge” (Red Hot Chili Peppers).",
-  "notes": "Dica: Captador do meio ou posição 4; acordes com enfeites. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Arpejos com chorus",
+  "group": "Limpos",
+  "description": "Limpo comprimido com chorus para arpejos que soam juntos.",
+  "notes": "Dica: Captador do meio, arpejos com abafamento leve. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "limpo",
-    "red-hot-chili-peppers"
+    "limpo"
   ],
   "pedals": [
     {
@@ -39,10 +38,10 @@
       "enabled": true,
       "params": {
         "threshold_db": -24.0,
-        "ratio": 3.0,
-        "attack_ms": 8.0,
+        "ratio": 4.0,
+        "attack_ms": 5.0,
         "release_ms": 150.0,
-        "makeup_db": 3.0
+        "makeup_db": 4.0
       },
       "state": {}
     },
@@ -51,13 +50,13 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 4.0,
+        "gain_db": 6.0,
         "bass_db": 0.0,
-        "mid_db": -1.0,
+        "mid_db": 0.0,
         "treble_db": 2.0,
-        "presence_db": 2.0,
-        "tight_hz": 80.0,
-        "level_db": 5.0
+        "presence_db": 1.0,
+        "tight_hz": 90.0,
+        "level_db": 5.1
       },
       "state": {}
     },
@@ -80,9 +79,9 @@
       "name": "Chorus",
       "enabled": true,
       "params": {
-        "rate_hz": 0.7,
-        "depth": 0.2,
-        "mix": 0.2
+        "rate_hz": 0.8,
+        "depth": 0.35,
+        "mix": 0.35
       },
       "state": {}
     },
@@ -91,9 +90,9 @@
       "name": "Reverb",
       "enabled": true,
       "params": {
-        "room_size": 0.35,
+        "room_size": 0.45,
         "damping": 0.5,
-        "mix": 0.15
+        "mix": 0.18
       },
       "state": {}
     },

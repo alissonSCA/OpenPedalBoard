@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Intro de Nothing Else Matters",
-  "group": "Metal",
-  "description": "Limpo de balada para o dedilhado em Mi menor: compressão leve, chorus sutil e sala. Para “Nothing Else Matters” (Metallica).",
-  "notes": "Dica: Captador do braço, dedilhado leve. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Crunch classe A",
+  "group": "Crunch",
+  "description": "Amp classe A no limite do drive, brilhante, com bastante sala.",
+  "notes": "Dica: Acordes com cordas soltas, captador da ponte. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "limpo",
-    "metallica"
+    "base"
   ],
   "pedals": [
     {
@@ -19,7 +18,7 @@
       "name": "Low Cut",
       "enabled": true,
       "params": {
-        "cutoff_hz": 70.0
+        "cutoff_hz": 80.0
       },
       "state": {}
     },
@@ -28,21 +27,8 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -64.0,
-        "release_ms": 200.0
-      },
-      "state": {}
-    },
-    {
-      "type": "compressor",
-      "name": "Compressor",
-      "enabled": true,
-      "params": {
-        "threshold_db": -24.0,
-        "ratio": 3.0,
-        "attack_ms": 8.0,
-        "release_ms": 150.0,
-        "makeup_db": 3.0
+        "threshold_db": -50.0,
+        "release_ms": 80.0
       },
       "state": {}
     },
@@ -51,19 +37,19 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 0.0,
-        "bass_db": 1.0,
-        "mid_db": -1.0,
-        "treble_db": 2.0,
-        "presence_db": 1.0,
-        "tight_hz": 80.0,
-        "level_db": 8.9
+        "gain_db": 24.0,
+        "bass_db": -1.0,
+        "mid_db": 2.0,
+        "treble_db": 3.0,
+        "presence_db": 2.0,
+        "tight_hz": 100.0,
+        "level_db": -5.8
       },
       "state": {}
     },
     {
       "type": "ir",
-      "name": "Caixa 1x12",
+      "name": "Caixa 2x12",
       "enabled": true,
       "params": {
         "mix": 1,
@@ -72,17 +58,17 @@
         "level_db": 0.0
       },
       "state": {
-        "path": "ir/combo-1x12-limpo.wav"
+        "path": "ir/caixa-2x12-aberta.wav"
       }
     },
     {
-      "type": "chorus",
-      "name": "Chorus",
+      "type": "delay",
+      "name": "Delay",
       "enabled": true,
       "params": {
-        "rate_hz": 0.6,
-        "depth": 0.25,
-        "mix": 0.25
+        "time_ms": 450.0,
+        "feedback": 0.25,
+        "mix": 0.15
       },
       "state": {}
     },
@@ -91,9 +77,9 @@
       "name": "Reverb",
       "enabled": true,
       "params": {
-        "room_size": 0.55,
+        "room_size": 0.6,
         "damping": 0.4,
-        "mix": 0.25
+        "mix": 0.22
       },
       "state": {}
     },

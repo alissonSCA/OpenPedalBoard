@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Base de Don't Look Back in Anger",
-  "group": "Britpop e pop rock",
-  "description": "Crunch gordo e cheio, a 'parede' de guitarra do britpop. Para “Don't Look Back in Anger” (Oasis).",
-  "notes": "Dica: Captador da ponte, acordes abertos. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Lead britânico",
+  "group": "Solos",
+  "description": "Lead com mais ganho, médios e delay curto.",
+  "notes": "Dica: Captador da ponte; notas longas. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "base",
-    "oasis"
+    "solo"
   ],
   "pedals": [
     {
@@ -34,17 +33,26 @@
       "state": {}
     },
     {
+      "type": "boost",
+      "name": "Solo Boost",
+      "enabled": true,
+      "params": {
+        "gain_db": 5.0
+      },
+      "state": {}
+    },
+    {
       "type": "amp",
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 32.0,
-        "bass_db": 2.0,
-        "mid_db": 3.0,
-        "treble_db": 1.0,
+        "gain_db": 40.0,
+        "bass_db": 1.0,
+        "mid_db": 5.0,
+        "treble_db": 0.0,
         "presence_db": 1.0,
-        "tight_hz": 100.0,
-        "level_db": -6.7
+        "tight_hz": 110.0,
+        "level_db": -1.8
       },
       "state": {}
     },
@@ -63,13 +71,24 @@
       }
     },
     {
+      "type": "delay",
+      "name": "Delay",
+      "enabled": true,
+      "params": {
+        "time_ms": 380.0,
+        "feedback": 0.3,
+        "mix": 0.2
+      },
+      "state": {}
+    },
+    {
       "type": "reverb",
       "name": "Reverb",
       "enabled": true,
       "params": {
-        "room_size": 0.45,
-        "damping": 0.55,
-        "mix": 0.15
+        "room_size": 0.5,
+        "damping": 0.5,
+        "mix": 0.18
       },
       "state": {}
     },

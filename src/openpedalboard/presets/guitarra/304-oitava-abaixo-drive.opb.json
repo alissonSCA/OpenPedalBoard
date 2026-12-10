@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Refrão de Smells Like Teen Spirit",
-  "group": "Grunge e alternativo",
-  "description": "Pedal de distorção na frente de um amp com médios cavados: parede de power chords. Para “Smells Like Teen Spirit” (Nirvana).",
-  "notes": "Dica: Captador da ponte, power chords abertos. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Oitava abaixo + drive",
+  "group": "Alto ganho",
+  "description": "Oitava abaixo num amp saturado: a guitarra faz o papel do baixo.",
+  "notes": "Dica: Uma nota por vez, captador do braço. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "base",
-    "nirvana"
+    "base"
   ],
   "pedals": [
     {
@@ -19,7 +18,7 @@
       "name": "Low Cut",
       "enabled": true,
       "params": {
-        "cutoff_hz": 90.0
+        "cutoff_hz": 80.0
       },
       "state": {}
     },
@@ -28,19 +27,19 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -44.0,
-        "release_ms": 60.0
+        "threshold_db": -46.0,
+        "release_ms": 80.0
       },
       "state": {}
     },
     {
-      "type": "overdrive",
-      "name": "Distorção",
+      "type": "pitch_shifter",
+      "name": "Oitava abaixo",
       "enabled": true,
       "params": {
-        "drive_db": 30.0,
-        "tone_hz": 3000.0,
-        "level_db": -12.0
+        "semitones": -12.0,
+        "window_ms": 30.0,
+        "mix": 0.8
       },
       "state": {}
     },
@@ -49,13 +48,13 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 26.0,
+        "gain_db": 40.0,
         "bass_db": 3.0,
-        "mid_db": -4.0,
-        "treble_db": 1.0,
-        "presence_db": 1.0,
-        "tight_hz": 100.0,
-        "level_db": -7.9
+        "mid_db": 2.0,
+        "treble_db": 0.0,
+        "presence_db": 0.0,
+        "tight_hz": 70.0,
+        "level_db": -4.1
       },
       "state": {}
     },
@@ -79,7 +78,7 @@
       "enabled": true,
       "params": {
         "room_size": 0.3,
-        "damping": 0.5,
+        "damping": 0.6,
         "mix": 0.08
       },
       "state": {}

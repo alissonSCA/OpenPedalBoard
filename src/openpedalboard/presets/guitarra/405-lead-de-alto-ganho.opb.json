@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Riff de Enter Sandman",
-  "group": "Metal",
-  "description": "Alto ganho apertado e médios cavados, gate firme para o palm mute. Para “Enter Sandman” (Metallica).",
-  "notes": "Dica: Captador da ponte, palm mute na corda Mi. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Lead de alto ganho",
+  "group": "Solos",
+  "description": "Alto ganho com os médios de volta para cantar a melodia.",
+  "notes": "Dica: Captador do braço ou da ponte. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "base",
-    "metallica"
+    "solo"
   ],
   "pedals": [
     {
@@ -19,7 +18,7 @@
       "name": "Low Cut",
       "enabled": true,
       "params": {
-        "cutoff_hz": 90.0
+        "cutoff_hz": 80.0
       },
       "state": {}
     },
@@ -28,17 +27,17 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -44.0,
-        "release_ms": 50.0
+        "threshold_db": -46.0,
+        "release_ms": 80.0
       },
       "state": {}
     },
     {
       "type": "boost",
-      "name": "Tight Boost",
+      "name": "Solo Boost",
       "enabled": true,
       "params": {
-        "gain_db": 4.0
+        "gain_db": 5.0
       },
       "state": {}
     },
@@ -47,13 +46,13 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 50.0,
-        "bass_db": 4.0,
-        "mid_db": -6.0,
-        "treble_db": 3.0,
-        "presence_db": 3.0,
-        "tight_hz": 170.0,
-        "level_db": 4.5
+        "gain_db": 44.0,
+        "bass_db": 2.0,
+        "mid_db": 2.0,
+        "treble_db": 1.0,
+        "presence_db": 2.0,
+        "tight_hz": 140.0,
+        "level_db": 0.0
       },
       "state": {}
     },
@@ -70,6 +69,28 @@
       "state": {
         "path": "ir/caixa-4x12-fechada.wav"
       }
+    },
+    {
+      "type": "delay",
+      "name": "Delay",
+      "enabled": true,
+      "params": {
+        "time_ms": 450.0,
+        "feedback": 0.3,
+        "mix": 0.2
+      },
+      "state": {}
+    },
+    {
+      "type": "reverb",
+      "name": "Reverb",
+      "enabled": true,
+      "params": {
+        "room_size": 0.5,
+        "damping": 0.5,
+        "mix": 0.18
+      },
+      "state": {}
     },
     {
       "type": "limiter",

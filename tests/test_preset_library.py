@@ -18,7 +18,7 @@ from openpedalboard.core.preset_library import (
 )
 from openpedalboard.core.registry import registry
 
-SONG = "guitarra-musicas/102-solo-de-dont-cry.opb.json"
+SONG = "guitarra/404-lead-britanico.opb.json"
 
 
 @pytest.fixture
@@ -37,20 +37,20 @@ def _write(path, name, group=None, pedals=()):
 
 def test_first_run_copies_bundled_packs(root):
     assert not root.exists()
-    assert set(install_bundled_packs()) == {"guitarra-musicas", "voz"}
-    assert (root / SONG).is_file() and (root / "guitarra-musicas/ir").is_dir()
+    assert set(install_bundled_packs()) == {"guitarra", "voz"}
+    assert (root / SONG).is_file() and (root / "guitarra/ir").is_dir()
     assert (root / STATE_FILE).is_file()
     assert install_bundled_packs() == []  # já instalado: não faz nada
     sections = grouped_presets()
-    assert list(sections) == ["Timbres de músicas (guitarra)", "Efeitos de voz"]
-    entry = find_preset("solo de dont cry")
-    assert entry.path == root / SONG and entry.group == "Hard rock"
+    assert list(sections) == ["Timbres de guitarra", "Efeitos de voz"]
+    entry = find_preset("lead britanico")
+    assert entry.path == root / SONG and entry.group == "Solos"
 
 
 def test_user_files_are_never_overwritten_or_brought_back(root):
     install_bundled_packs()
     edited = root / SONG
-    edited.write_text(edited.read_text(encoding="utf-8").replace("Don't Cry", "Meu solo"),
+    edited.write_text(edited.read_text(encoding="utf-8").replace("Lead britânico", "Meu solo"),
                       encoding="utf-8")
     deleted = root / "voz/22-03-robo.opb.json"
     deleted.unlink()
@@ -102,14 +102,14 @@ def test_relative_files_make_presets_portable(root, tmp_path):
     chain = PedalChain()
     assert preset.load_preset(chain, root / SONG) == []
     cab = next(p for p in chain if p.type_id == "ir")
-    assert cab.path == str((root / "guitarra-musicas/ir/caixa-4x12-fechada.wav").resolve())
+    assert cab.path == str((root / "guitarra/ir/caixa-4x12-fechada.wav").resolve())
 
     # salvo na raiz da pasta de presets: o caminho continua relativo
     mine = root / "meu-solo.opb.json"
     preset.save_preset(chain, mine, metadata={"description": "teste"})
     saved = json.loads(mine.read_text(encoding="utf-8"))
     ir = next(p for p in saved["pedals"] if p["type"] == "ir")
-    assert ir["state"]["path"] == "guitarra-musicas/ir/caixa-4x12-fechada.wav"
+    assert ir["state"]["path"] == "guitarra/ir/caixa-4x12-fechada.wav"
     assert saved["name"] == "meu-solo" and saved["description"] == "teste"
 
     # a pasta inteira copiada para outro lugar (outra pessoa) continua funcionando
@@ -138,12 +138,12 @@ def test_presets_menu(root, monkeypatch):
     try:
         menu = window.presets_menu
         headers = [a.text() for a in menu.actions() if not a.isEnabled()]
-        assert headers == ["Timbres de músicas (guitarra)", "Efeitos de voz"]
+        assert headers == ["Timbres de guitarra", "Efeitos de voz"]
         submenus = [a.text() for a in menu.actions() if a.menu()]
-        assert "Hard rock" in submenus and "Voz: úteis" in submenus
+        assert "Solos" in submenus and "Voz: úteis" in submenus
 
-        window.load_library_preset(find_preset("solo dont cry"))
-        assert "Solo de Don't Cry" in window.windowTitle()
+        window.load_library_preset(find_preset("lead britanico"))
+        assert "Lead britânico" in window.windowTitle()
         assert window.preset_path == root / SONG  # o arquivo é do usuário: Ctrl+S salva nele
         assert "amp" in [p.type_id for p in window.chain]
 
@@ -156,7 +156,7 @@ def test_presets_menu(root, monkeypatch):
         window.dirty = True
         assert window.save_preset()
         data = json.loads((root / SONG).read_text(encoding="utf-8"))
-        assert data["name"] == "Solo de Don't Cry" and data["group"] == "Hard rock"
+        assert data["name"] == "Lead britânico" and data["group"] == "Solos"
     finally:
         window.deleteLater()
         app.processEvents()

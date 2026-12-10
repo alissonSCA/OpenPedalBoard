@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Intro de Where the Streets Have No Name",
-  "group": "Britpop e pop rock",
-  "description": "Limpo brilhante com delay pontilhado (~360 ms) que 'preenche' as colcheias. Para “Where the Streets Have No Name” (U2).",
-  "notes": "Dica: Palhetada em colcheias, abafando levemente. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Fuzz macio espacial",
+  "group": "Solos",
+  "description": "Fuzz macio e sustentado num amp limpo e alto, delay longo e reverb grande.",
+  "notes": "Dica: Captador da ponte, bends lentos. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "limpo",
-    "u2"
+    "solo"
   ],
   "pedals": [
     {
@@ -28,21 +27,19 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -60.0,
-        "release_ms": 150.0
+        "threshold_db": -48.0,
+        "release_ms": 80.0
       },
       "state": {}
     },
     {
-      "type": "compressor",
-      "name": "Compressor",
+      "type": "fuzz",
+      "name": "Fuzz",
       "enabled": true,
       "params": {
-        "threshold_db": -22.0,
-        "ratio": 3.0,
-        "attack_ms": 8.0,
-        "release_ms": 150.0,
-        "makeup_db": 3.0
+        "fuzz_db": 30.0,
+        "tone_hz": 2200.0,
+        "level_db": -8.0
       },
       "state": {}
     },
@@ -52,12 +49,12 @@
       "enabled": true,
       "params": {
         "gain_db": 12.0,
-        "bass_db": -1.0,
-        "mid_db": 1.0,
-        "treble_db": 3.0,
-        "presence_db": 2.0,
-        "tight_hz": 110.0,
-        "level_db": -1.6
+        "bass_db": 1.0,
+        "mid_db": 2.0,
+        "treble_db": 1.0,
+        "presence_db": 1.0,
+        "tight_hz": 90.0,
+        "level_db": 1.5
       },
       "state": {}
     },
@@ -80,9 +77,9 @@
       "name": "Delay",
       "enabled": true,
       "params": {
-        "time_ms": 357.0,
+        "time_ms": 440.0,
         "feedback": 0.35,
-        "mix": 0.38
+        "mix": 0.25
       },
       "state": {}
     },

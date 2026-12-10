@@ -26,7 +26,7 @@ def _install_presets() -> None:
 
 
 def _resolve_preset(name: str) -> str:
-    """Aceita caminho de arquivo ou nome de um preset da pasta ("solo dont cry")."""
+    """Aceita caminho de arquivo ou nome de um preset da pasta ("lead britanico")."""
     from pathlib import Path
 
     from openpedalboard.core.preset_library import find_preset
@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--list-devices", action="store_true", help="lista dispositivos e sai")
     parser.add_argument("--check", action="store_true", help="verifica dependências e sai")
     parser.add_argument("--preset", help="abre um preset ao iniciar (arquivo ou nome de preset da"
-                        " pasta, ex.: \"solo dont cry\")")
+                        " pasta, ex.: \"lead britanico\")")
     parser.add_argument("--list-presets", action="store_true",
                         help="lista os presets da pasta de presets e sai")
     parser.add_argument("--render", metavar="SAIDA.wav",

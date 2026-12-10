@@ -23,7 +23,7 @@ from pedalboard.io import AudioFile
 SR = 48000
 LENGTH = 2048  # ~43 ms: cabe toda a resposta e a convolução fica leve
 OUT_DIR = (Path(__file__).resolve().parent.parent / "src" / "openpedalboard" / "presets"
-           / "guitarra-musicas" / "ir")
+           / "guitarra" / "ir")
 
 
 # Biquads RBJ (Audio EQ Cookbook) -----------------------------------------

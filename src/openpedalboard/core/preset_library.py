@@ -15,10 +15,10 @@ Organização::
 
     presets/
     ├── meu-timbre.opb.json          → Presets › Meus presets
-    ├── guitarra-musicas/            → um "pacote" (seção no menu)
+    ├── guitarra/                    → um "pacote" (seção no menu)
     │   ├── pack.json                  nome, autor, licença, versão (opcional)
     │   ├── ir/caixa-4x12.wav          arquivos usados pelos presets
-    │   └── solo-de-dont-cry.opb.json  "group" no JSON vira submenu
+    │   └── lead-britanico.opb.json    "group" no JSON vira submenu
     └── voz/ ...
 
 Pacotes que vêm com o app (``openpedalboard/presets/<pacote>``) são
@@ -201,7 +201,7 @@ def _normalize(text: str) -> str:
 def find_preset(query: str, root: Path | None = None) -> PresetEntry | None:
     """Procura pelo nome do arquivo ou do preset, sem acentos nem maiúsculas.
 
-    Ex.: ``"solo dont cry"`` acha "Solo de Don't Cry".
+    Ex.: ``"lead britanico"`` acha "Lead britânico".
     """
     words = _normalize(query).split()
     if not words:

@@ -29,10 +29,10 @@ and validated by a standard JSON Schema, so that other tools can read and write 
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Solo de Don't Cry",
-  "group": "Hard rock",
+  "name": "Lead cantado com delay",
+  "group": "Solos",
   "description": "Lead saturado e melódico, com boost para sustentar e delay de ~430 ms.",
-  "notes": "Dica: captador da ponte. Preset não oficial.",
+  "notes": "Dica: captador da ponte.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
@@ -83,10 +83,10 @@ relative paths automatically.
 ```
 presets/
 ├── my-tone.opb.json             → Presets › Meus presets
-├── guitarra-musicas/            → a "pack": one section in the menu
+├── guitarra/                    → a "pack": one section in the menu
 │   ├── pack.json                  {"name", "version", "author", "license", "description"}
 │   ├── ir/caixa-4x12-fechada.wav
-│   └── 102-solo-de-dont-cry.opb.json   ("group" → submenu)
+│   └── 401-lead-cantado-com-delay.opb.json   ("group" → submenu)
 └── friends/john/solo.opb.json   → section "friends", submenu "john"
 ```
 
@@ -96,8 +96,8 @@ presets/
 
 ### Packs that ship with the app
 
-The app ships two packs as data (`src/openpedalboard/presets/`): **Timbres de músicas
-(guitarra)** and **Efeitos de voz**. On first start they are **copied** into the presets
+The app ships two packs as data (`src/openpedalboard/presets/`): **Timbres de
+guitarra** and **Efeitos de voz**. On first start they are **copied** into the presets
 folder; from then on they are your files:
 
 - a preset you edited is never overwritten;
@@ -113,3 +113,6 @@ own presets are not touched).
 To share presets, share the files (or a zipped folder with its `ir/`/`nam/` files and a
 `pack.json`). Whoever receives them drops them into their presets folder and uses
 **Recarregar presets da pasta**. Only share IRs/NAM models whose license allows it.
+
+Presets named after songs or artists are not shipped in this repository; keep and share
+those as your own files.

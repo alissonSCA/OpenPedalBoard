@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Solo de Comfortably Numb",
-  "group": "Rock clássico e blues",
-  "description": "Fuzz macio e sustentado num amp limpo e alto, delay longo e reverb grande. Para “Comfortably Numb” (Pink Floyd).",
-  "notes": "Dica: Captador da ponte, bends lentos. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Woman tone",
+  "group": "Crunch",
+  "description": "Muito ganho com os agudos fechados: som redondo e grosso.",
+  "notes": "Dica: Captador do braço com o tone da guitarra no zero. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "solo",
-    "pink-floyd"
+    "base"
   ],
   "pedals": [
     {
@@ -34,64 +33,42 @@
       "state": {}
     },
     {
-      "type": "fuzz",
-      "name": "Fuzz (Muff)",
-      "enabled": true,
-      "params": {
-        "fuzz_db": 30.0,
-        "tone_hz": 2200.0,
-        "level_db": -8.0
-      },
-      "state": {}
-    },
-    {
       "type": "amp",
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 12.0,
-        "bass_db": 1.0,
-        "mid_db": 2.0,
-        "treble_db": 1.0,
-        "presence_db": 1.0,
+        "gain_db": 38.0,
+        "bass_db": 3.0,
+        "mid_db": 4.0,
+        "treble_db": -7.0,
+        "presence_db": -5.0,
         "tight_hz": 90.0,
-        "level_db": 1.5
+        "level_db": -3.3
       },
       "state": {}
     },
     {
       "type": "ir",
-      "name": "Caixa 2x12",
+      "name": "Caixa 4x12",
       "enabled": true,
       "params": {
         "mix": 1,
         "low_cut_hz": 70.0,
-        "high_cut_hz": 9000.0,
+        "high_cut_hz": 4500.0,
         "level_db": 0.0
       },
       "state": {
-        "path": "ir/caixa-2x12-aberta.wav"
+        "path": "ir/caixa-4x12-fechada.wav"
       }
-    },
-    {
-      "type": "delay",
-      "name": "Delay",
-      "enabled": true,
-      "params": {
-        "time_ms": 440.0,
-        "feedback": 0.35,
-        "mix": 0.25
-      },
-      "state": {}
     },
     {
       "type": "reverb",
       "name": "Reverb",
       "enabled": true,
       "params": {
-        "room_size": 0.7,
-        "damping": 0.4,
-        "mix": 0.25
+        "room_size": 0.4,
+        "damping": 0.6,
+        "mix": 0.12
       },
       "state": {}
     },

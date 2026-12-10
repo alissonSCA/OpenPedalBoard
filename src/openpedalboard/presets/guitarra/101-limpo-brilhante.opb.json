@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Solo de Don't Look Back in Anger",
-  "group": "Britpop e pop rock",
-  "description": "Lead britânico com mais ganho, médios e delay curto. Para “Don't Look Back in Anger” (Oasis).",
-  "notes": "Dica: Captador da ponte; notas longas. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Limpo brilhante",
+  "group": "Limpos",
+  "description": "Limpo de single coil com compressão leve e um pouco de chorus.",
+  "notes": "Dica: Captador do meio ou posição 4; acordes com enfeites. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "solo",
-    "oasis"
+    "limpo"
   ],
   "pedals": [
     {
@@ -19,7 +18,7 @@
       "name": "Low Cut",
       "enabled": true,
       "params": {
-        "cutoff_hz": 80.0
+        "cutoff_hz": 70.0
       },
       "state": {}
     },
@@ -28,17 +27,21 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -48.0,
-        "release_ms": 80.0
+        "threshold_db": -62.0,
+        "release_ms": 200.0
       },
       "state": {}
     },
     {
-      "type": "boost",
-      "name": "Solo Boost",
+      "type": "compressor",
+      "name": "Compressor",
       "enabled": true,
       "params": {
-        "gain_db": 5.0
+        "threshold_db": -24.0,
+        "ratio": 3.0,
+        "attack_ms": 8.0,
+        "release_ms": 150.0,
+        "makeup_db": 3.0
       },
       "state": {}
     },
@@ -47,19 +50,19 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 40.0,
-        "bass_db": 1.0,
-        "mid_db": 5.0,
-        "treble_db": 0.0,
-        "presence_db": 1.0,
-        "tight_hz": 110.0,
-        "level_db": -1.8
+        "gain_db": 4.0,
+        "bass_db": 0.0,
+        "mid_db": -1.0,
+        "treble_db": 2.0,
+        "presence_db": 2.0,
+        "tight_hz": 80.0,
+        "level_db": 5.0
       },
       "state": {}
     },
     {
       "type": "ir",
-      "name": "Caixa 4x12",
+      "name": "Caixa 1x12",
       "enabled": true,
       "params": {
         "mix": 1,
@@ -68,16 +71,16 @@
         "level_db": 0.0
       },
       "state": {
-        "path": "ir/caixa-4x12-fechada.wav"
+        "path": "ir/combo-1x12-limpo.wav"
       }
     },
     {
-      "type": "delay",
-      "name": "Delay",
+      "type": "chorus",
+      "name": "Chorus",
       "enabled": true,
       "params": {
-        "time_ms": 380.0,
-        "feedback": 0.3,
+        "rate_hz": 0.7,
+        "depth": 0.2,
         "mix": 0.2
       },
       "state": {}
@@ -87,9 +90,9 @@
       "name": "Reverb",
       "enabled": true,
       "params": {
-        "room_size": 0.5,
+        "room_size": 0.35,
         "damping": 0.5,
-        "mix": 0.18
+        "mix": 0.15
       },
       "state": {}
     },

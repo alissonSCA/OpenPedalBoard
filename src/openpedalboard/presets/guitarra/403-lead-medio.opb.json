@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Solo de Hotel California",
-  "group": "Rock clássico e blues",
-  "description": "Lead médio, definido o bastante para duas guitarras em harmonia. Para “Hotel California” (Eagles).",
-  "notes": "Dica: Captador da ponte; menos ganho do que parece. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Lead médio",
+  "group": "Solos",
+  "description": "Lead definido o bastante para duas guitarras em harmonia.",
+  "notes": "Dica: Captador da ponte; menos ganho do que parece. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "solo",
-    "eagles"
+    "solo"
   ],
   "pedals": [
     {

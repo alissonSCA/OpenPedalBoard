@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Base de Back in Black",
-  "group": "Hard rock",
-  "description": "Pouco ganho e muito volume: acordes abertos e definidos, quase limpo ao tocar leve. Para “Back in Black” (AC/DC).",
-  "notes": "Dica: Captador da ponte; o 'drive' vem da força da palhetada. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Treble booster",
+  "group": "Crunch",
+  "description": "Booster de agudos num amp no máximo: médio-agudo, áspero e cheio.",
+  "notes": "Dica: Captador da ponte, palm mute leve. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "base",
-    "ac-dc"
+    "base"
   ],
   "pedals": [
     {
@@ -28,8 +27,29 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -52.0,
+        "threshold_db": -46.0,
         "release_ms": 80.0
+      },
+      "state": {}
+    },
+    {
+      "type": "boost",
+      "name": "Treble Booster",
+      "enabled": true,
+      "params": {
+        "gain_db": 6.0
+      },
+      "state": {}
+    },
+    {
+      "type": "eq3",
+      "name": "EQ",
+      "enabled": true,
+      "params": {
+        "low_db": -2.0,
+        "mid_db": 3.0,
+        "mid_hz": 1500.0,
+        "high_db": 3.0
       },
       "state": {}
     },
@@ -38,13 +58,13 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 22.0,
-        "bass_db": 0.0,
-        "mid_db": 3.0,
-        "treble_db": 2.0,
-        "presence_db": 2.0,
-        "tight_hz": 130.0,
-        "level_db": -8.2
+        "gain_db": 42.0,
+        "bass_db": 1.0,
+        "mid_db": 5.0,
+        "treble_db": 0.0,
+        "presence_db": 0.0,
+        "tight_hz": 140.0,
+        "level_db": -5.2
       },
       "state": {}
     },

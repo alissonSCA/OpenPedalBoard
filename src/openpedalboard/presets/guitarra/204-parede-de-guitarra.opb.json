@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Solo de Dani California",
-  "group": "Funk rock",
-  "description": "Fuzz grosso no amp levemente saturado, delay curto para o solo final. Para “Dani California” (Red Hot Chili Peppers).",
-  "notes": "Dica: Captador da ponte; bends com vibrato rápido. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Parede de guitarra",
+  "group": "Crunch",
+  "description": "Crunch gordo e cheio para acordes abertos, a 'parede' do britpop.",
+  "notes": "Dica: Captador da ponte, acordes abertos. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "solo",
-    "red-hot-chili-peppers"
+    "base"
   ],
   "pedals": [
     {
@@ -28,19 +27,8 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -46.0,
+        "threshold_db": -48.0,
         "release_ms": 80.0
-      },
-      "state": {}
-    },
-    {
-      "type": "fuzz",
-      "name": "Fuzz",
-      "enabled": true,
-      "params": {
-        "fuzz_db": 32.0,
-        "tone_hz": 2600.0,
-        "level_db": -14.0
       },
       "state": {}
     },
@@ -49,13 +37,13 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 18.0,
-        "bass_db": 1.0,
+        "gain_db": 32.0,
+        "bass_db": 2.0,
         "mid_db": 3.0,
-        "treble_db": 0.0,
+        "treble_db": 1.0,
         "presence_db": 1.0,
         "tight_hz": 100.0,
-        "level_db": 0.6
+        "level_db": -6.7
       },
       "state": {}
     },
@@ -74,23 +62,12 @@
       }
     },
     {
-      "type": "delay",
-      "name": "Delay",
-      "enabled": true,
-      "params": {
-        "time_ms": 380.0,
-        "feedback": 0.3,
-        "mix": 0.2
-      },
-      "state": {}
-    },
-    {
       "type": "reverb",
       "name": "Reverb",
       "enabled": true,
       "params": {
         "room_size": 0.45,
-        "damping": 0.5,
+        "damping": 0.55,
         "mix": 0.15
       },
       "state": {}

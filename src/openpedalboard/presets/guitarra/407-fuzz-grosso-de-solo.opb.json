@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/alissonSCA/OpenPedalBoard/main/docs/openpedalboard-preset.schema.json",
   "format": "openpedalboard-preset",
   "version": 1,
-  "name": "Riff de Sunshine of Your Love",
-  "group": "Rock clássico e blues",
-  "description": "Timbre 'woman tone': muito ganho com os agudos fechados, som redondo e grosso. Para “Sunshine of Your Love” (Cream).",
-  "notes": "Dica: Captador do braço com o tone da guitarra no zero. Preset não oficial, feito do zero como ponto de partida; troque o Amp por um modelo NAM e a caixa por uma IR real se quiser.",
+  "name": "Fuzz grosso de solo",
+  "group": "Solos",
+  "description": "Fuzz grosso no amp levemente saturado, delay curto.",
+  "notes": "Dica: Captador da ponte; bends com vibrato rápido. Para chegar mais perto de um amp real, troque o Amp por um modelo NAM e a caixa por uma IR real.",
   "author": "OpenPedalBoard",
   "license": "CC0-1.0",
   "instrument": "guitarra",
   "tags": [
-    "base",
-    "cream"
+    "solo"
   ],
   "pedals": [
     {
@@ -28,8 +27,19 @@
       "name": "Noise Gate",
       "enabled": true,
       "params": {
-        "threshold_db": -48.0,
+        "threshold_db": -46.0,
         "release_ms": 80.0
+      },
+      "state": {}
+    },
+    {
+      "type": "fuzz",
+      "name": "Fuzz",
+      "enabled": true,
+      "params": {
+        "fuzz_db": 32.0,
+        "tone_hz": 2600.0,
+        "level_db": -14.0
       },
       "state": {}
     },
@@ -38,13 +48,13 @@
       "name": "Amp",
       "enabled": true,
       "params": {
-        "gain_db": 38.0,
-        "bass_db": 3.0,
-        "mid_db": 4.0,
-        "treble_db": -7.0,
-        "presence_db": -5.0,
-        "tight_hz": 90.0,
-        "level_db": -3.3
+        "gain_db": 18.0,
+        "bass_db": 1.0,
+        "mid_db": 3.0,
+        "treble_db": 0.0,
+        "presence_db": 1.0,
+        "tight_hz": 100.0,
+        "level_db": 0.6
       },
       "state": {}
     },
@@ -55,7 +65,7 @@
       "params": {
         "mix": 1,
         "low_cut_hz": 70.0,
-        "high_cut_hz": 4500.0,
+        "high_cut_hz": 9000.0,
         "level_db": 0.0
       },
       "state": {
@@ -63,13 +73,24 @@
       }
     },
     {
+      "type": "delay",
+      "name": "Delay",
+      "enabled": true,
+      "params": {
+        "time_ms": 380.0,
+        "feedback": 0.3,
+        "mix": 0.2
+      },
+      "state": {}
+    },
+    {
       "type": "reverb",
       "name": "Reverb",
       "enabled": true,
       "params": {
-        "room_size": 0.4,
-        "damping": 0.6,
-        "mix": 0.12
+        "room_size": 0.45,
+        "damping": 0.5,
+        "mix": 0.15
       },
       "state": {}
     },
