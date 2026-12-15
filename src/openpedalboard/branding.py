@@ -29,6 +29,11 @@ def _data_home() -> Path:
 
 def _exec_command() -> str:
     """Comando que abre a interface, de preferência o script do ambiente atual."""
+    # AppImage: o executável fica numa pasta temporária que muda a cada execução;
+    # o caminho estável é o do próprio arquivo .AppImage.
+    appimage = os.environ.get("APPIMAGE")
+    if appimage:
+        return _quote(appimage)
     bindir = Path(sys.executable).parent
     for name in ("openpedalboard-gui", "openpedalboard"):
         script = bindir / name
@@ -95,6 +100,13 @@ def _refresh_caches(base: Path) -> None:
             subprocess.run(cmd, check=False, capture_output=True)
 
 
+def _system_entry_exists() -> bool:
+    """True se um pacote (.deb etc.) já instalou o atalho para todos os usuários."""
+    dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    return any((Path(d) / "applications" / f"{APP_ID}.desktop").exists()
+               for d in dirs.split(os.pathsep) if d)
+
+
 def ensure_desktop_entry(data_home: Path | None = None) -> bool:
     """Instala/atualiza o atalho e os ícones se faltarem ou estiverem desatualizados.
 
@@ -107,6 +119,8 @@ def ensure_desktop_entry(data_home: Path | None = None) -> bool:
         return False
     base = data_home or _data_home()
     entry = base / "applications" / f"{APP_ID}.desktop"
+    if not entry.exists() and _system_entry_exists():
+        return False  # instalado por pacote: o atalho do sistema já serve
     try:
         current = entry.read_text(encoding="utf-8") if entry.exists() else None
         icons_ok = all(

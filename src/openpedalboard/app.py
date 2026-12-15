@@ -118,7 +118,19 @@ def _desktop(install: bool) -> int:
     return 0
 
 
+def _utf8_console() -> None:
+    """Evita UnicodeEncodeError no console do Windows (cp1252) ao imprimir ✔/✖ etc."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _utf8_console()
     parser = argparse.ArgumentParser(prog="openpedalboard", description="Pedalboard virtual")
     parser.add_argument("--list-devices", action="store_true", help="lista dispositivos e sai")
     parser.add_argument("--check", action="store_true", help="verifica dependências e sai")

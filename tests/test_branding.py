@@ -38,6 +38,7 @@ def test_install_and_uninstall(tmp_path):
 
 def test_ensure_desktop_entry(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENPEDALBOARD_NO_DESKTOP", raising=False)
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "sistema"))
     monkeypatch.setattr(branding.sys, "platform", "linux")
     assert branding.ensure_desktop_entry(tmp_path) is True
     assert branding.ensure_desktop_entry(tmp_path) is False  # já está em dia
@@ -52,3 +53,20 @@ def test_ensure_desktop_entry_opt_out(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENPEDALBOARD_NO_DESKTOP", "1")
     assert branding.ensure_desktop_entry(tmp_path) is False
     assert not (tmp_path / "applications").exists()
+
+
+def test_exec_uses_appimage_path(monkeypatch):
+    monkeypatch.setenv("APPIMAGE", "/home/eu/Apps/OpenPedalBoard x86_64.AppImage")
+    assert branding._exec_command() == '"/home/eu/Apps/OpenPedalBoard x86_64.AppImage"'
+
+
+def test_ensure_desktop_entry_skips_when_installed_by_package(tmp_path, monkeypatch):
+    monkeypatch.delenv("OPENPEDALBOARD_NO_DESKTOP", raising=False)
+    monkeypatch.setattr(branding.sys, "platform", "linux")
+    system = tmp_path / "usr-share"
+    (system / "applications").mkdir(parents=True)
+    (system / "applications" / f"{branding.APP_ID}.desktop").write_text("[Desktop Entry]\n")
+    monkeypatch.setenv("XDG_DATA_DIRS", str(system))
+    user = tmp_path / "user"
+    assert branding.ensure_desktop_entry(user) is False
+    assert not (user / "applications").exists()

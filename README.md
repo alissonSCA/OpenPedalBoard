@@ -61,9 +61,38 @@ It also works for **bass, acoustic guitar, voice and keys**.
 
 ## Installation
 
+### Ready-made installers (no Python needed)
+
+Download the file for your system from the
+[Releases page](https://github.com/alissonSCA/OpenPedalBoard/releases/latest):
+
+| System | File | How to install |
+|---|---|---|
+| Linux (any distro) | `OpenPedalBoard-<version>-x86_64.AppImage` | `chmod +x OpenPedalBoard-*.AppImage` and double-click it (or run it from a terminal) |
+| Ubuntu / Mint / Debian | `openpedalboard_<version>_amd64.deb` | `sudo apt install ./openpedalboard_*_amd64.deb`, then open it from the menu |
+| Linux (folder) | `OpenPedalBoard-<version>-linux-x86_64.tar.gz` | extract it and run `OpenPedalBoard-<version>/openpedalboard` |
+| Windows 10/11 (64-bit) | `OpenPedalBoard-<version>-windows-x64-setup.exe` | run the installer; it adds a Start menu shortcut |
+| macOS (Apple Silicon) | `OpenPedalBoard-<version>-macos-arm64.dmg` | open it and drag OpenPedalBoard into Applications |
+
+Notes:
+- The Linux packages need glibc 2.35 or newer (Ubuntu 22.04+, Mint 21+, Debian 12+,
+  Fedora 36+). PortAudio comes inside the package. For low latency, run it through
+  PipeWire's JACK (`pw-jack openpedalboard`), see "Low latency on Linux".
+- LV2 plugins (and NAM through the native LV2 engine) use the system's `lilv`:
+  `sudo apt install python3-lilv liblilv-dev`. Everything else works without it.
+- The Windows and macOS builds are not signed yet. Windows SmartScreen may say
+  "Windows protected your PC": click **More info → Run anyway**. On macOS, the first time,
+  right-click the app → **Open** (or run `xattr -dr com.apple.quarantine /Applications/OpenPedalBoard.app`).
+- On Windows the installer also adds `openpedalboard-cli.exe` (same app, with a console)
+  for options like `--check`, `--list-devices` and `--render`.
+
+To build the installers yourself, see [packaging/README.md](packaging/README.md).
+
+### From source
+
 Requires Python 3.10+.
 
-### Linux (Debian/Ubuntu/Mint)
+#### Linux (Debian/Ubuntu/Mint)
 
 ```bash
 sudo apt install python3-venv libportaudio2 libegl1
@@ -87,7 +116,7 @@ openpedalboard --install-desktop     # install/update the launcher
 openpedalboard --uninstall-desktop   # remove it (set OPENPEDALBOARD_NO_DESKTOP=1 to keep it from coming back)
 ```
 
-### Windows / macOS
+#### Windows / macOS
 
 ```bash
 python -m venv .venv
