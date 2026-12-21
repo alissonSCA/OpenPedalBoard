@@ -8,7 +8,7 @@
 # Uso: packaging/linux/build-linux.sh <versão>
 set -euo pipefail
 
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.2.0}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DIST="$ROOT/dist"
 APP="$DIST/OpenPedalBoard"
