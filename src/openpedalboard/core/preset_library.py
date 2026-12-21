@@ -181,6 +181,24 @@ def list_presets(root: Path | None = None) -> list[PresetEntry]:
     return [e for e in entries if e is not None]
 
 
+def neighbor(current: Path | None, step: int, root: Path | None = None) -> PresetEntry | None:
+    """Preset seguinte (``step=1``) ou anterior (``-1``) no mesmo pacote, dando a volta no fim.
+
+    Se ``current`` não está na pasta de presets, começa pelo primeiro pacote.
+    """
+    entries = list_presets(root)
+    if not entries:
+        return None
+    here = current.resolve() if current is not None else None
+    section = next((e.section for e in entries if e.path.resolve() == here), None)
+    if section is None:
+        pack = [e for e in entries if e.section == entries[0].section]
+        return pack[0 if step > 0 else -1]
+    pack = [e for e in entries if e.section == section]
+    index = next(i for i, e in enumerate(pack) if e.path.resolve() == here)
+    return pack[(index + step) % len(pack)]
+
+
 def grouped_presets(root: Path | None = None) -> dict[str, dict[str, list[PresetEntry]]]:
     """``{seção: {grupo: [presets]}}`` na ordem de :func:`list_presets`."""
     sections: dict[str, dict[str, list[PresetEntry]]] = {}

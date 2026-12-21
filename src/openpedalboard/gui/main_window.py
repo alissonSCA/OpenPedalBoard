@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 import math
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QFileDialog,
     QLabel,
@@ -23,7 +25,7 @@ from PySide6.QtWidgets import (
 
 from openpedalboard import __version__
 from openpedalboard.audio.engine import AudioEngine, AudioSettings
-from openpedalboard.core import library, preset, preset_library
+from openpedalboard.core import library, midi, preset, preset_library
 from openpedalboard.core.chain import PedalChain
 from openpedalboard.core.preset_library import PresetEntry
 from openpedalboard.core.profiles import PROFILES, apply_profile
@@ -32,9 +34,14 @@ from openpedalboard.gui.board_widget import BoardWidget
 from openpedalboard.gui.device_dialog import DeviceDialog
 from openpedalboard.gui.knob import Knob
 from openpedalboard.gui.library_panel import LibraryPanel
+from openpedalboard.gui.midi_controller import MidiController
+from openpedalboard.gui.midi_dialog import MidiDialog
 from openpedalboard.gui.tuner_widget import TunerPanel
 
 log = logging.getLogger(__name__)
+
+#: Prazo para pisar de novo e trocar de preset descartando alterações não salvas
+MIDI_CONFIRM_SECONDS = 4.0
 
 
 def _db_to_gain(db: float) -> float:
@@ -72,12 +79,14 @@ class MainWindow(QMainWindow):
         self.preset_meta: dict = {}  # grupo, descrição... preservados ao salvar
         self.preset_name = ""
         self.dirty = False
+        self._midi_confirm: tuple[Path, float] | None = None
 
         self.chain = PedalChain()
         self.engine = AudioEngine(self.chain, self._load_audio_settings())
 
         self.board = BoardWidget(self.chain)
         self.board.canvas.chainEdited.connect(self._mark_dirty)
+        self.board.canvas.midiRequested.connect(self.learn_pedal)
         self.library = LibraryPanel()
         self.library.addRequested.connect(self.add_pedal)
         self.library.importFileRequested.connect(self.import_file)
@@ -105,6 +114,9 @@ class MainWindow(QMainWindow):
             preset_library.install_bundled_packs()
         except OSError as exc:
             log.warning("Não foi possível instalar os presets do app: %s", exc)
+        self.midi = MidiController(self)
+        self.midi.eventReceived.connect(self.handle_midi)
+        self.midi.statusChanged.connect(self._update_midi_status)
         self._build_menus()
         self._build_toolbar()
         self._build_statusbar()
@@ -139,6 +151,8 @@ class MainWindow(QMainWindow):
         m_audio.addSeparator()
         self.tuner_action = self._action(m_audio, "&Afinador", self.toggle_tuner, "Ctrl+T")
         self.tuner_action.setCheckable(True)
+        m_audio.addSeparator()
+        self._action(m_audio, "&Pedal MIDI…", lambda: self.configure_midi(), "Ctrl+M")
 
         m_pedals = bar.addMenu("&Pedais")
         submenus = {}
@@ -266,6 +280,9 @@ class MainWindow(QMainWindow):
         return bar
 
     def _build_statusbar(self) -> None:
+        self.midi_label = QLabel()
+        self.statusBar().addPermanentWidget(self.midi_label)
+        self._update_midi_status()
         self.status_label = QLabel()
         self.statusBar().addPermanentWidget(self.status_label)
         self._update_status()
@@ -387,16 +404,25 @@ class MainWindow(QMainWindow):
             )
         self._update_title()
 
-    def _load_preset_file(self, path: Path) -> bool:
+    def _load_preset_file(self, path: Path, quiet: bool = False) -> bool:
+        """``quiet``: avisa na barra de status em vez de abrir janelas (troca pelo pé)."""
         try:
             data = preset.read_preset(path)
             warnings = preset.load_preset_dict(self.chain, data)
         except Exception as exc:  # noqa: BLE001
-            QMessageBox.warning(self, "Erro ao abrir preset", str(exc))
+            if quiet:
+                self.statusBar().showMessage(f"Erro ao abrir preset: {exc}", 10000)
+            else:
+                QMessageBox.warning(self, "Erro ao abrir preset", str(exc))
             return False
-        if warnings:
-            QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
         self._set_preset(path, data.get("name", ""), preset.metadata_of(data))
+        if quiet:
+            text = f"Preset: {self.preset_name or path.name}"
+            if warnings:
+                text += f" (não carregaram: {'; '.join(warnings)})"
+            self.statusBar().showMessage(text, 10000)
+        elif warnings:
+            QMessageBox.information(self, "Alguns pedais não carregaram", "\n".join(warnings))
         return True
 
     def load_library_preset(self, item: PresetEntry) -> None:
@@ -468,6 +494,78 @@ class MainWindow(QMainWindow):
         self.tuner_action.setChecked(on)
         self.tuner_button.setChecked(on)
         self.tuner_button.setStyleSheet("background: #b8860b; color: #111;" if on else "")
+
+    # ------------------------------------------------------------ Pedal MIDI
+    def configure_midi(self, pending: midi.MidiAction | None = None) -> None:
+        dialog = MidiDialog(self.midi, self.chain, pending, self)
+        if not dialog.exec():
+            return
+        self.midi.config = dialog.result_config()
+        try:
+            midi.save_config(self.midi.config)
+        except OSError as exc:
+            QMessageBox.warning(self, "Erro ao salvar a configuração MIDI", str(exc))
+
+    def learn_pedal(self, pedal) -> None:
+        """Menu do pedal: falta só pisar no botão que vai ligá-lo e desligá-lo."""
+        target = midi.pedal_target(pedal, self.chain)
+        self.configure_midi(midi.MidiAction(midi.TOGGLE_PEDAL, target))
+
+    def handle_midi(self, event: midi.MidiEvent) -> None:
+        action = self.midi.config.action_for(event)
+        # com uma janela aberta (salvar, configurar...) o pé não mexe no board
+        if action is None or QApplication.activeModalWidget() is not None:
+            return
+        if action.kind == midi.TOGGLE_PEDAL:
+            self._midi_toggle_pedal(action.target)
+        elif action.kind == midi.TOGGLE_TUNER:
+            self.toggle_tuner()
+        elif action.kind == midi.OPEN_PRESET:
+            path = preset_library.presets_dir() / action.target
+            if path.is_file():
+                self._midi_open_preset(path)
+            else:
+                self.statusBar().showMessage(f"Preset não encontrado: {action.target}", 5000)
+        else:
+            step = 1 if action.kind == midi.NEXT_PRESET else -1
+            entry = preset_library.neighbor(self.preset_path, step)
+            if entry is not None:
+                self._midi_open_preset(entry.path)
+
+    def _midi_toggle_pedal(self, target: str) -> None:
+        pedal = midi.find_pedal(target, self.chain)
+        if pedal is None:
+            self.statusBar().showMessage("Este board não tem o pedal desse botão", 5000)
+            return
+        # não marca o preset como alterado: ligar e desligar faz parte de tocar
+        pedal.enabled = not pedal.enabled
+        self.board.canvas.widgets[pedal.uid].sync_from_model()
+        self.statusBar().showMessage(
+            f"{pedal.name}: {'ligado' if pedal.enabled else 'desligado'}", 3000
+        )
+
+    def _midi_open_preset(self, path: Path) -> None:
+        """Troca sem abrir janelas. Com alterações não salvas, pede para pisar de novo."""
+        now = time.monotonic()
+        confirmed = (self._midi_confirm is not None and self._midi_confirm[0] == path
+                     and now - self._midi_confirm[1] <= MIDI_CONFIRM_SECONDS)
+        if self.dirty and not confirmed:
+            self._midi_confirm = (path, now)
+            self.statusBar().showMessage(
+                "O board tem alterações não salvas. Pise de novo para trocar sem salvar.",
+                int(MIDI_CONFIRM_SECONDS * 1000),
+            )
+            return
+        self._midi_confirm = None
+        self._load_preset_file(path, quiet=True)
+
+    def _update_midi_status(self) -> None:
+        port = self.midi.port
+        self.midi_label.setVisible(bool(port))
+        name = port.split(":")[0]  # ALSA: "aparelho:porta"
+        self.midi_label.setText(f"MIDI: {name}" if self.midi.connected
+                                else f"MIDI: {name} desligado")
+        self.midi_label.setToolTip(self.midi.error or port)
 
     # ------------------------------------------------------------ Áudio
     def _load_audio_settings(self) -> AudioSettings:
@@ -570,4 +668,5 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.engine.stop()
+        self.midi.close()
         event.accept()

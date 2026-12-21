@@ -24,6 +24,8 @@ dependencies = [
     "PySide6>=6.6",
     "pedalboard>=0.9.8",
     "sounddevice>=0.4.6",
+    # MIDI. Só onde há pacote pronto; sem ele o app funciona, mas sem pedal MIDI.
+    "rtmidi2>=1.5; python_version < '3.15' and (sys_platform != 'linux' or platform_machine == 'x86_64') and (sys_platform != 'win32' or platform_machine == 'AMD64')",
 ]
 
 [project.optional-dependencies]

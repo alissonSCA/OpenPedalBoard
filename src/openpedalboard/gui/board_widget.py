@@ -27,6 +27,7 @@ class Jack(QLabel):
 
 class BoardCanvas(QWidget):
     chainEdited = Signal()
+    midiRequested = Signal(object)
 
     def __init__(self, chain: PedalChain, parent=None):
         super().__init__(parent)
@@ -72,6 +73,7 @@ class BoardCanvas(QWidget):
                 widget = PedalWidget(pedal)
                 widget.removeRequested.connect(self._remove)
                 widget.changed.connect(self.chainEdited)
+                widget.midiRequested.connect(self.midiRequested)
                 self.widgets[pedal.uid] = widget
             self.row.addWidget(widget, alignment=Qt.AlignmentFlag.AlignVCenter)
         self.row.addWidget(self.output_jack, alignment=Qt.AlignmentFlag.AlignVCenter)

@@ -50,6 +50,7 @@ class PedalWidget(QWidget):
 
     removeRequested = Signal(object)
     changed = Signal()
+    midiRequested = Signal(object)
 
     def __init__(self, pedal: Pedal, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -130,6 +131,7 @@ class PedalWidget(QWidget):
         editor = None
         if getattr(self.pedal, "has_editor", False):
             editor = menu.addAction("Abrir editor do plugin…")
+        learn = menu.addAction("Controlar com pedal MIDI…")
         menu.addSeparator()
         remove = menu.addAction("Remover pedal")
         chosen = menu.exec(event.globalPos())
@@ -143,6 +145,8 @@ class PedalWidget(QWidget):
         elif editor is not None and chosen is editor:
             self.pedal.show_editor()
             self.sync_from_model()
+        elif chosen is learn:
+            self.midiRequested.emit(self.pedal)
         elif chosen is remove:
             self.removeRequested.emit(self.pedal)
 

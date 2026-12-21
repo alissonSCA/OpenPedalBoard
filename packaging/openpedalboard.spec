@@ -22,7 +22,8 @@ VERSION = os.environ.get("OPB_VERSION", "0.1.0")
 
 datas = collect_data_files("openpedalboard")
 binaries = []
-hiddenimports = ["openpedalboard.pedals", "openpedalboard.gui"]
+# rtmidi2 é um módulo compilado: o PyInstaller não vê que ele importa inspect e fnmatch
+hiddenimports = ["openpedalboard.pedals", "openpedalboard.gui", "rtmidi2", "inspect", "fnmatch"]
 
 pb_datas, pb_bins, pb_hidden = collect_all("pedalboard")
 datas += pb_datas
