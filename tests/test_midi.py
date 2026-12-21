@@ -5,12 +5,25 @@ import pytest
 from openpedalboard.audio import midi_input
 from openpedalboard.core import midi, preset, preset_library
 from openpedalboard.core.chain import PedalChain
-from openpedalboard.core.midi import MidiAction, MidiConfig, MidiTrigger
+from openpedalboard.core.midi import (
+    DOUBLE,
+    HOLD,
+    GestureRecognizer,
+    MidiAction,
+    MidiConfig,
+    MidiEvent,
+    MidiGesture,
+    MidiTrigger,
+)
 from openpedalboard.core.registry import registry
 
 SINCO = "SINCO:SINCO MIDI 1"
 BUTTON_A, BUTTON_B = MidiTrigger("cc", 0, 20), MidiTrigger("cc", 0, 21)
-PRESS_A, RELEASE_A, PRESS_B = [0xB0, 20, 127], [0xB0, 20, 0], [0xB0, 21, 127]
+A, B = MidiGesture(BUTTON_A), MidiGesture(BUTTON_B)
+A_HOLD, A_DOUBLE = MidiGesture(BUTTON_A, HOLD), MidiGesture(BUTTON_A, DOUBLE)
+A_AND_B = MidiGesture.chord(BUTTON_A, BUTTON_B)
+PRESS_A, RELEASE_A = [0xB0, 20, 127], [0xB0, 20, 0]
+PRESS_B, RELEASE_B = [0xB0, 21, 127], [0xB0, 21, 0]
 
 
 # --- Lógica -------------------------------------------------------------------
@@ -32,17 +45,74 @@ def test_parse_ignores_other_messages(message):
     assert midi.parse(message) is None
 
 
-def test_action_only_on_press():
-    config = MidiConfig(SINCO, {BUTTON_A: MidiAction(midi.NEXT_PRESET)})
-    assert config.action_for(midi.parse(PRESS_A)) == MidiAction(midi.NEXT_PRESET)
-    assert config.action_for(midi.parse(RELEASE_A)) is None
-    assert config.action_for(midi.parse(PRESS_B)) is None
+def _play(wanted, *steps):
+    """``steps``: (instante em ms, botão, pisou). Devolve [(ms, gesto)], olhando a cada 10 ms."""
+    recognizer, out, steps = GestureRecognizer(), [], list(steps)
+    for ms in range(0, 2000, 10):
+        found = []
+        while steps and steps[0][0] <= ms:
+            _, trigger, pressed = steps.pop(0)
+            found += recognizer.feed(MidiEvent(trigger, pressed), ms / 1000, wanted)
+        found += recognizer.tick(ms / 1000, wanted)
+        out += [(ms, gesture) for gesture in found]
+    return out
+
+
+TAP = [(0, BUTTON_A, True), (100, BUTTON_A, False)]
+TWO_TAPS = [*TAP, (250, BUTTON_A, True), (350, BUTTON_A, False)]
+LONG = [(0, BUTTON_A, True), (900, BUTTON_A, False)]
+TOGETHER = [(0, BUTTON_B, True), (50, BUTTON_A, True), (200, BUTTON_A, False),
+            (210, BUTTON_B, False)]
+
+
+@pytest.mark.parametrize("wanted, steps, expected", [
+    # só a pisada simples em uso: sai na hora, mesmo segurando ou repetindo
+    ({A}, TAP, [(0, A)]),
+    ({A}, LONG, [(0, A)]),
+    ({A}, TWO_TAPS, [(0, A), (250, A)]),
+    ({A, B}, TOGETHER, [(0, B), (50, A)]),
+    # com outro gesto no mesmo botão, espera só o necessário
+    ({A, A_HOLD}, TAP, [(100, A)]),
+    ({A, A_HOLD}, LONG, [(600, A_HOLD)]),
+    ({A, A_DOUBLE}, TAP, [(400, A)]),
+    ({A, A_DOUBLE}, TWO_TAPS, [(250, A_DOUBLE)]),
+    ({A, B, A_AND_B}, TAP, [(120, A)]),
+    ({A, B, A_AND_B}, TOGETHER, [(50, A_AND_B)]),
+    # aprendendo: reconhece tudo
+    (None, TAP, [(400, A)]),
+    (None, LONG, [(600, A_HOLD)]),
+    (None, TWO_TAPS, [(250, A_DOUBLE)]),
+    (None, TOGETHER, [(50, A_AND_B)]),
+])
+def test_gestures(wanted, steps, expected):
+    assert _play(wanted, *steps) == expected
+
+
+def test_program_change_is_never_held():
+    button = MidiTrigger("program", 0, 5)
+    assert _play(None, (0, button, True)) == [(400, MidiGesture(button))]
+
+
+def test_short_press_is_not_held_after_a_stall():
+    recognizer, wanted = GestureRecognizer(), {A, A_HOLD}
+    assert recognizer.feed(MidiEvent(BUTTON_A, True), 0.0, wanted) == []
+    # o app travou carregando um preset: o "soltou" só é lido 1 s depois
+    assert recognizer.feed(MidiEvent(BUTTON_A, False), 1.0, wanted) == [A]
+
+
+def test_config_from_before_gestures():
+    old = {"port": SINCO, "mappings": [{"kind": "cc", "channel": 0, "number": 20,
+                                        "action": "next_preset", "target": ""}]}
+    assert MidiConfig.from_dict(old).mappings == {A: MidiAction(midi.NEXT_PRESET)}
 
 
 def test_config_roundtrip_and_bad_files():
     assert midi.load_config() == MidiConfig()
-    config = MidiConfig(SINCO, {BUTTON_A: MidiAction(midi.NEXT_PRESET),
-                                BUTTON_B: MidiAction(midi.TOGGLE_PEDAL, "delay#1")})
+    config = MidiConfig(SINCO, {A: MidiAction(midi.NEXT_PRESET),
+                                B: MidiAction(midi.TOGGLE_PEDAL, "delay#1"),
+                                A_HOLD: MidiAction(midi.TOGGLE_TUNER),
+                                A_DOUBLE: MidiAction(midi.PREVIOUS_PRESET),
+                                A_AND_B: MidiAction(midi.OPEN_PRESET, "x.opb.json")})
     midi.save_config(config)
     assert midi.load_config() == config
     for text in ("{quebrado", "[]", '{"mappings": 3}',
@@ -175,8 +245,8 @@ def test_window_switches_presets(window, rtmidi):
     a, b = _write_preset("1.opb.json", "delay"), _write_preset("2.opb.json", "chorus")
     window.midi.set_port(SINCO)
     window.midi.config = MidiConfig(SINCO, {
-        BUTTON_A: MidiAction(midi.NEXT_PRESET),
-        BUTTON_B: MidiAction(midi.OPEN_PRESET, "1.opb.json"),
+        A: MidiAction(midi.NEXT_PRESET),
+        B: MidiAction(midi.OPEN_PRESET, "1.opb.json"),
     })
     _step(window, rtmidi, PRESS_A, RELEASE_A)
     assert window.preset_path == a  # soltar o botão não avança outra vez
@@ -203,8 +273,8 @@ def test_window_toggles_pedal_and_tuner(window, rtmidi):
     window.dirty = False
     window.midi.set_port(SINCO)
     window.midi.config = MidiConfig(SINCO, {
-        BUTTON_A: MidiAction(midi.TOGGLE_PEDAL, "delay#1"),
-        BUTTON_B: MidiAction(midi.TOGGLE_TUNER),
+        A: MidiAction(midi.TOGGLE_PEDAL, "delay#1"),
+        B: MidiAction(midi.TOGGLE_TUNER),
     })
     _step(window, rtmidi, PRESS_A, RELEASE_A)
     assert not pedal.enabled and not window.dirty
@@ -212,13 +282,13 @@ def test_window_toggles_pedal_and_tuner(window, rtmidi):
     _step(window, rtmidi, PRESS_A, RELEASE_A)
     assert pedal.enabled
     _step(window, rtmidi, PRESS_B)
-    assert window.engine.tuner_active
+    assert window.engine.tuner_active and not window.tuner_panel.isHidden()
     window.chain.clear()
     _step(window, rtmidi, PRESS_A)  # board sem delay: só avisa
     assert "não tem" in window.statusBar().currentMessage()
 
 
-def test_learn_dialog(window, rtmidi):
+def test_learn_dialog(window, rtmidi, monkeypatch):
     from openpedalboard.gui.midi_dialog import MidiDialog
 
     window.chain.clear()
@@ -226,16 +296,23 @@ def test_learn_dialog(window, rtmidi):
     pending = MidiAction(midi.TOGGLE_PEDAL, midi.pedal_target(pedal, window.chain))
     dialog = MidiDialog(window.midi, window.chain, pending)
     assert window.midi.port == SINCO and window.midi.connected  # sugeriu o Chocolate
-    _step(window, rtmidi, PRESS_A, RELEASE_A, PRESS_B, PRESS_A)
+    clock = [100.0]
+    monkeypatch.setattr("openpedalboard.gui.midi_controller.time.monotonic", lambda: clock[0])
+    for press, release in ((PRESS_A, RELEASE_A), (PRESS_B, RELEASE_B), (PRESS_A, RELEASE_A)):
+        _step(window, rtmidi, press, release)
+        clock[0] += 1
+        _step(window, rtmidi)
     assert dialog.table.rowCount() == 2
     # B ficou sem ação: não entra na configuração
-    assert dialog.result_config() == MidiConfig(SINCO, {BUTTON_A: pending})
+    assert dialog.result_config() == MidiConfig(SINCO, {A: pending})
 
     kind = dialog.table.cellWidget(1, 1)
     kind.setCurrentIndex(kind.findData(midi.NEXT_PRESET))
-    assert dialog.result_config().mappings[BUTTON_B] == MidiAction(midi.NEXT_PRESET)
-    dialog._remove(BUTTON_A)
-    assert list(dialog.result_config().mappings) == [BUTTON_B]
+    assert dialog.result_config().mappings[B] == MidiAction(midi.NEXT_PRESET)
+    dialog._remove(A)
+    assert list(dialog.result_config().mappings) == [B]
+    _step(window, rtmidi, PRESS_A, PRESS_B, RELEASE_A, RELEASE_B)
+    assert dialog.table.item(1, 0).text() == "Control change 20 + 21 (canal 1), juntos"
     dialog.reject()  # cancelar volta à entrada de antes
     assert window.midi.port == ""
 
@@ -243,8 +320,8 @@ def test_learn_dialog(window, rtmidi):
 def test_missing_targets_survive_the_dialog(window):
     from openpedalboard.gui.midi_dialog import MidiDialog
 
-    config = MidiConfig(SINCO, {BUTTON_A: MidiAction(midi.OPEN_PRESET, "apagado.opb.json"),
-                                BUTTON_B: MidiAction(midi.TOGGLE_PEDAL, "lv2:Outro#1")})
+    config = MidiConfig(SINCO, {A: MidiAction(midi.OPEN_PRESET, "apagado.opb.json"),
+                                B: MidiAction(midi.TOGGLE_PEDAL, "lv2:Outro#1")})
     window.midi.config = config
     window.midi.set_port(SINCO)
     dialog = MidiDialog(window.midi, window.chain)

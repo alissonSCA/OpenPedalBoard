@@ -2,7 +2,7 @@
 
 Lógica sem interface nem hardware. O fluxo é::
 
-    bytes MIDI → parse() → MidiEvent → MidiConfig.action_for() → MidiAction
+    bytes MIDI → parse() → MidiEvent → GestureRecognizer → MidiGesture → MidiAction
 
 As escolhas do usuário ficam em ``midi.json``, na pasta de dados do app, e valem
 para todos os presets.
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -35,7 +35,7 @@ ACTION_LABELS = {
     PREVIOUS_PRESET: "Preset anterior",
     OPEN_PRESET: "Abrir um preset",
     TOGGLE_PEDAL: "Ligar/desligar um pedal",
-    TOGGLE_TUNER: "Ligar/desligar o afinador",
+    TOGGLE_TUNER: "Abrir/fechar o afinador",
 }
 ACTIONS_WITH_TARGET = (OPEN_PRESET, TOGGLE_PEDAL)
 
@@ -45,7 +45,7 @@ _PLUGIN_TYPES = ("vst3", "lv2")
 _KIND_LABELS = {"cc": "Control change", "note": "Nota", "program": "Program change"}
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, order=True)
 class MidiTrigger:
     """O que identifica um botão. ``channel`` vai de 0 a 15, como no protocolo."""
 
@@ -93,6 +93,112 @@ def parse(message: Sequence[int]) -> MidiEvent | None:
     return None
 
 
+# --- Gestos --------------------------------------------------------------------
+PRESS, HOLD, DOUBLE, CHORD = "press", "hold", "double", "chord"
+
+HOLD_SECONDS = 0.6     # segurar por este tempo
+DOUBLE_SECONDS = 0.4   # prazo para a segunda pisada do clique duplo
+CHORD_SECONDS = 0.12   # folga entre os dois botões pisados "juntos"
+
+
+@dataclass(frozen=True)
+class MidiGesture:
+    """Um jeito de pisar. ``partner`` é o segundo botão, só para ``CHORD``."""
+
+    trigger: MidiTrigger
+    how: str = PRESS
+    partner: MidiTrigger | None = None
+
+    @classmethod
+    def chord(cls, one: MidiTrigger, two: MidiTrigger) -> MidiGesture:
+        first, second = sorted((one, two))  # A+B é o mesmo que B+A
+        return cls(first, CHORD, second)
+
+    @property
+    def label(self) -> str:
+        t, p = self.trigger, self.partner
+        if p is not None:
+            if (t.kind, t.channel) == (p.kind, p.channel):
+                return (f"{_KIND_LABELS[t.kind]} {t.number} + {p.number} "
+                        f"(canal {t.channel + 1}), juntos")
+            return f"{t.label} + {p.label}, juntos"
+        return t.label + {HOLD: ", segurar", DOUBLE: ", clique duplo"}.get(self.how, "")
+
+
+@dataclass
+class _Press:
+    started: float
+    released: bool
+
+
+class GestureRecognizer:
+    """Transforma pisar/soltar em gestos.
+
+    ``wanted`` são os gestos em uso (``None`` = todos, para aprender). Uma pisada
+    simples só espera quando o mesmo botão também tem outro gesto; sem isso, sai
+    na hora. Chame :meth:`tick` com frequência: é ele que percebe o tempo passar.
+    """
+
+    def __init__(self) -> None:
+        self._pending: dict[MidiTrigger, _Press] = {}
+
+    def reset(self) -> None:
+        self._pending.clear()
+
+    def feed(self, event: MidiEvent, now: float,
+             wanted: Collection[MidiGesture] | None) -> list[MidiGesture]:
+        trigger = event.trigger
+        if not event.pressed:
+            # marca antes de olhar o relógio: se o app travou um instante, uma
+            # pisada curta não vira "segurar"
+            if trigger in self._pending:
+                self._pending[trigger].released = True
+            return self.tick(now, wanted)
+
+        done = self.tick(now, wanted)
+        previous = self._pending.pop(trigger, None)
+        if previous is not None:
+            double = MidiGesture(trigger, DOUBLE)
+            if previous.released and _wants(double, wanted):
+                return [*done, double]
+            done.append(MidiGesture(trigger))
+        for other, press in self._pending.items():
+            chord = MidiGesture.chord(trigger, other)
+            if now - press.started < CHORD_SECONDS and _wants(chord, wanted):
+                del self._pending[other]
+                return [*done, chord]
+        # program change não avisa quando o botão é solto
+        self._pending[trigger] = _Press(now, released=trigger.kind == "program")
+        return done + self.tick(now, wanted)
+
+    def tick(self, now: float, wanted: Collection[MidiGesture] | None) -> list[MidiGesture]:
+        done = []
+        for trigger, press in list(self._pending.items()):
+            elapsed = now - press.started
+            hold = MidiGesture(trigger, HOLD)
+            holding = not press.released and _wants(hold, wanted)
+            if holding and elapsed >= HOLD_SECONDS:
+                done.append(hold)
+            elif (holding
+                  or (elapsed < DOUBLE_SECONDS and _wants(MidiGesture(trigger, DOUBLE), wanted))
+                  or (elapsed < CHORD_SECONDS and _in_chord(trigger, wanted))):
+                continue
+            else:
+                done.append(MidiGesture(trigger))
+            del self._pending[trigger]
+        return done
+
+
+def _wants(gesture: MidiGesture, wanted: Collection[MidiGesture] | None) -> bool:
+    return wanted is None or gesture in wanted
+
+
+def _in_chord(trigger: MidiTrigger, wanted: Collection[MidiGesture] | None) -> bool:
+    return wanted is None or any(
+        g.how == CHORD and trigger in (g.trigger, g.partner) for g in wanted
+    )
+
+
 # --- Pedais como alvo ------------------------------------------------------
 def pedal_target(pedal: Pedal, pedals: Iterable[Pedal]) -> str:
     """Identifica o pedal de um jeito que funciona em outros presets: ``tipo#ordem``.
@@ -125,18 +231,16 @@ def _pedal_key(pedal: Pedal) -> str:
 @dataclass
 class MidiConfig:
     port: str = ""  # nome da entrada; vazio = MIDI desligado
-    mappings: dict[MidiTrigger, MidiAction] = field(default_factory=dict)
-
-    def action_for(self, event: MidiEvent) -> MidiAction | None:
-        return self.mappings.get(event.trigger) if event.pressed else None
+    mappings: dict[MidiGesture, MidiAction] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
             "port": self.port,
             "mappings": [
-                {"kind": t.kind, "channel": t.channel, "number": t.number,
+                {**_trigger_dict(g.trigger), "gesture": g.how,
+                 **({"with": _trigger_dict(g.partner)} if g.partner else {}),
                  "action": a.kind, "target": a.target}
-                for t, a in self.mappings.items()
+                for g, a in self.mappings.items()
             ],
         }
 
@@ -145,13 +249,32 @@ class MidiConfig:
         config = cls(port=str(data.get("port") or ""))
         for item in data.get("mappings", []):
             try:
-                trigger = MidiTrigger(item["kind"], int(item["channel"]), int(item["number"]))
+                gesture = _gesture_from(item)
                 action = MidiAction(item["action"], str(item.get("target") or ""))
             except (KeyError, TypeError, ValueError):
                 continue
-            if trigger.kind in _KIND_LABELS and action.is_complete:
-                config.mappings[trigger] = action
+            if action.is_complete:
+                config.mappings[gesture] = action
         return config
+
+
+def _trigger_dict(trigger: MidiTrigger) -> dict:
+    return {"kind": trigger.kind, "channel": trigger.channel, "number": trigger.number}
+
+
+def _trigger_from(item: dict) -> MidiTrigger:
+    if item["kind"] not in _KIND_LABELS:
+        raise ValueError(f"tipo desconhecido: {item['kind']}")
+    return MidiTrigger(item["kind"], int(item["channel"]), int(item["number"]))
+
+
+def _gesture_from(item: dict) -> MidiGesture:
+    trigger, how = _trigger_from(item), item.get("gesture", PRESS)
+    if how == CHORD:
+        return MidiGesture.chord(trigger, _trigger_from(item["with"]))
+    if how not in (PRESS, HOLD, DOUBLE):
+        raise ValueError(f"gesto desconhecido: {how}")
+    return MidiGesture(trigger, how)
 
 
 def config_path() -> Path:

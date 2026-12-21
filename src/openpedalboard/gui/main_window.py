@@ -115,7 +115,7 @@ class MainWindow(QMainWindow):
         except OSError as exc:
             log.warning("Não foi possível instalar os presets do app: %s", exc)
         self.midi = MidiController(self)
-        self.midi.eventReceived.connect(self.handle_midi)
+        self.midi.gestureReceived.connect(self.handle_midi)
         self.midi.statusChanged.connect(self._update_midi_status)
         self._build_menus()
         self._build_toolbar()
@@ -511,8 +511,8 @@ class MainWindow(QMainWindow):
         target = midi.pedal_target(pedal, self.chain)
         self.configure_midi(midi.MidiAction(midi.TOGGLE_PEDAL, target))
 
-    def handle_midi(self, event: midi.MidiEvent) -> None:
-        action = self.midi.config.action_for(event)
+    def handle_midi(self, gesture: midi.MidiGesture) -> None:
+        action = self.midi.config.mappings.get(gesture)
         # com uma janela aberta (salvar, configurar...) o pé não mexe no board
         if action is None or QApplication.activeModalWidget() is not None:
             return

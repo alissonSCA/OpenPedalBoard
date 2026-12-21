@@ -286,7 +286,9 @@ To change the voice presets, edit the table in `tools/gerar_presets_voz.py` and 
 1. Plug the controller in and open **Áudio → Pedal MIDI…** (`Ctrl+M`). Pick it under
    *Entrada MIDI* (MIDI input).
 2. Step on a switch: it shows up in the list. Choose what it does: next/previous preset,
-   open a given preset, turn a pedal on/off, or the tuner.
+   open a given preset, turn a pedal on/off, or open/close the tuner.
+   **Holding** a switch, **double-pressing** it and pressing **two switches together** are
+   learned the same way, each with its own action.
 3. Click **Salvar** (*save*). The choices are kept in `midi.json` in the app's data folder.
 
 Shortcut: right-click a pedal → **Controlar com pedal MIDI…** and step on the switch.
@@ -294,6 +296,10 @@ Shortcut: right-click a pedal → **Controlar com pedal MIDI…** and step on th
 - Works with any controller that sends *Control change*, *Program change* or notes. The best
   setup is one *Control change* per switch, momentary: 127 when pressed, 0 when released. On
   the M-VAVE Chocolate (listed as `SINCO`), that is the *Manufacturer control* mode.
+- A plain press acts at once, unless the same switch also has another gesture. Then the app
+  has to wait to tell them apart: until you release the switch (hold, 0.6 s), up to 0.4 s
+  (double press) or 0.12 s (two together).
+- *Program change* has no "release", so those switches cannot be held.
 - "Delay" means the first Delay of whatever board is open, so a switch keeps working when
   the preset changes.
 - Next/previous stays inside the current pack (section of the **Presets** menu).

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
@@ -16,7 +17,7 @@ SCAN_INTERVAL_MS = 1000
 
 
 class MidiController(QObject):
-    eventReceived = Signal(object)  # MidiEvent
+    gestureReceived = Signal(object)  # MidiGesture
     statusChanged = Signal()
 
     def __init__(self, parent=None) -> None:
@@ -25,6 +26,8 @@ class MidiController(QObject):
         self.port = ""
         self.connected = False
         self.error = ""
+        self._learning = False
+        self._gestures = midi.GestureRecognizer()
         self._input: MidiInput | None = None  # criada só quando o MIDI é usado
         self._read_timer = QTimer(self)
         self._read_timer.timeout.connect(self._read)
@@ -49,6 +52,11 @@ class MidiController(QObject):
             self._scan_timer.stop()
         self._sync()
         self.statusChanged.emit()
+
+    def set_learning(self, on: bool) -> None:
+        """Aprendendo, reconhece todos os gestos, e não só os que já têm ação."""
+        self._learning = on
+        self._gestures.reset()
 
     def close(self) -> None:
         self._read_timer.stop()
@@ -75,6 +83,7 @@ class MidiController(QObject):
             self._read_timer.start(READ_INTERVAL_MS)
         else:
             self._read_timer.stop()
+            self._gestures.reset()
         if (self.connected, self.error) != before:
             if self.error:
                 log.warning("MIDI indisponível: %s", self.error)
@@ -84,4 +93,12 @@ class MidiController(QObject):
         for message in self._input.read():
             event = midi.parse(message)
             if event is not None:
-                self.eventReceived.emit(event)
+                self._emit(self._gestures.feed(event, time.monotonic(), self._wanted()))
+        self._emit(self._gestures.tick(time.monotonic(), self._wanted()))
+
+    def _wanted(self):
+        return None if self._learning else self.config.mappings
+
+    def _emit(self, gestures: list[midi.MidiGesture]) -> None:
+        for gesture in gestures:
+            self.gestureReceived.emit(gesture)

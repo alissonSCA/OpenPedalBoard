@@ -27,8 +27,7 @@ from openpedalboard.core.midi import (
     TOGGLE_PEDAL,
     MidiAction,
     MidiConfig,
-    MidiEvent,
-    MidiTrigger,
+    MidiGesture,
     pedal_target,
 )
 from openpedalboard.core.pedal import Pedal
@@ -69,12 +68,12 @@ class MidiDialog(QDialog):
                  pending: MidiAction | None = None, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Pedal MIDI")
-        self.resize(720, 420)
+        self.resize(820, 460)
         self.controller = controller
         self.pending = pending
         self._original_port = controller.port
         self._choices = {TOGGLE_PEDAL: pedal_choices(pedals), OPEN_PRESET: preset_choices()}
-        self._triggers: list[MidiTrigger] = []  # um por linha da tabela
+        self._gestures: list[MidiGesture] = []  # um por linha da tabela
 
         self.port = QComboBox()
         self.status = QLabel()
@@ -117,8 +116,8 @@ class MidiDialog(QDialog):
         layout.addWidget(self.table, 1)
         layout.addWidget(buttons)
 
-        for trigger, action in controller.config.mappings.items():
-            self._add_row(trigger, action)
+        for gesture, action in controller.config.mappings.items():
+            self._add_row(gesture, action)
         self._refresh_ports()
         self._suggest_port()
         self._update_hint()
@@ -126,7 +125,8 @@ class MidiDialog(QDialog):
 
         self.port.activated.connect(lambda _: controller.set_port(self.port.currentData()))
         controller.statusChanged.connect(self._update_status)
-        controller.eventReceived.connect(self._on_event)
+        controller.gestureReceived.connect(self._on_gesture)
+        controller.set_learning(True)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._refresh_ports)
         self._timer.start(SCAN_INTERVAL_MS)
@@ -173,19 +173,18 @@ class MidiDialog(QDialog):
     # --- MIDI learn ---------------------------------------------------------
     def _update_hint(self) -> None:
         if self.pending is None:
-            self.hint.setText("Pise num botão do controlador e escolha o que ele faz.")
+            self.hint.setText("Pise num botão e escolha o que ele faz. Também vale segurar, "
+                              "pisar duas vezes ou pisar em dois botões juntos.")
             return
         names = {target: name for name, target in self._choices.get(self.pending.kind, [])}
         what = names.get(self.pending.target, self.pending.target)
         self.hint.setText(f"Pise no botão que vai ligar/desligar: {what}")
 
-    def _on_event(self, event: MidiEvent) -> None:
-        if not event.pressed:
-            return
-        if event.trigger in self._triggers:
-            row = self._triggers.index(event.trigger)
+    def _on_gesture(self, gesture: MidiGesture) -> None:
+        if gesture in self._gestures:
+            row = self._gestures.index(gesture)
         else:
-            row = self._add_row(event.trigger)
+            row = self._add_row(gesture)
         if self.pending is not None:
             self._set_action(row, self.pending)
             self.pending = None
@@ -194,11 +193,11 @@ class MidiDialog(QDialog):
         self.table.scrollToItem(self.table.item(row, COL_BUTTON))
 
     # --- Tabela ----------------------------------------------------------------
-    def _add_row(self, trigger: MidiTrigger, action: MidiAction | None = None) -> int:
+    def _add_row(self, gesture: MidiGesture, action: MidiAction | None = None) -> int:
         row = self.table.rowCount()
         self.table.insertRow(row)
-        self._triggers.append(trigger)
-        self.table.setItem(row, COL_BUTTON, QTableWidgetItem(trigger.label))
+        self._gestures.append(gesture)
+        self.table.setItem(row, COL_BUTTON, QTableWidgetItem(gesture.label))
 
         kind = QComboBox()
         kind.addItem("Nada", "")
@@ -214,7 +213,7 @@ class MidiDialog(QDialog):
         self.table.setCellWidget(row, COL_REMOVE, remove)
 
         kind.currentIndexChanged.connect(lambda _: self._fill_targets(kind, target))
-        remove.clicked.connect(lambda: self._remove(trigger))
+        remove.clicked.connect(lambda: self._remove(gesture))
         self._fill_targets(kind, target)
         if action is not None:
             self._set_action(row, action)
@@ -236,26 +235,27 @@ class MidiDialog(QDialog):
             target.addItem(f"{action.target} (não encontrado)", action.target)
         target.setCurrentIndex(target.findData(action.target))
 
-    def _remove(self, trigger: MidiTrigger) -> None:
-        row = self._triggers.index(trigger)
-        self._triggers.pop(row)
+    def _remove(self, gesture: MidiGesture) -> None:
+        row = self._gestures.index(gesture)
+        self._gestures.pop(row)
         self.table.removeRow(row)
 
     # --- Resultado -----------------------------------------------------------
     def result_config(self) -> MidiConfig:
         config = MidiConfig(port=self.controller.port)
-        for row, trigger in enumerate(self._triggers):
+        for row, gesture in enumerate(self._gestures):
             action = MidiAction(
                 self.table.cellWidget(row, COL_ACTION).currentData(),
                 self.table.cellWidget(row, COL_TARGET).currentData() or "",
             )
             if action.is_complete:
-                config.mappings[trigger] = action
+                config.mappings[gesture] = action
         return config
 
     def done(self, result: int) -> None:
         self._timer.stop()
-        self.controller.eventReceived.disconnect(self._on_event)
+        self.controller.gestureReceived.disconnect(self._on_gesture)
+        self.controller.set_learning(False)
         self.controller.statusChanged.disconnect(self._update_status)
         if result != QDialog.DialogCode.Accepted:
             self.controller.set_port(self._original_port)
