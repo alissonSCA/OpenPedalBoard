@@ -4,7 +4,7 @@
 # Saída: dist/OpenPedalBoard-<versão>-macos-<arch>.dmg
 set -euo pipefail
 
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.2.0}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/dist/OpenPedalBoard.app"
 ARCH="$(uname -m)"

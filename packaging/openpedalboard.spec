@@ -18,7 +18,7 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files
 
 HERE = Path(SPECPATH)
 ICONS = HERE / "build-icons"
-VERSION = os.environ.get("OPB_VERSION", "0.1.0")
+VERSION = os.environ.get("OPB_VERSION", "0.2.0")
 
 datas = collect_data_files("openpedalboard")
 binaries = []
