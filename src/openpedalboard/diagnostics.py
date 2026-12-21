@@ -38,6 +38,7 @@ def run_checks() -> int:
         ok, reason = loader.is_available()
         print(f"  {'✔' if ok else '✖'} {loader.format_name}" + ("" if ok else f": {reason}"))
     _try("Plugins LV2 instalados", _lv2_count)
+    _try("Entradas MIDI", _midi_inputs)
     print("Áudio:")
     _try("Dispositivos", _devices)
     ok = all(essential)
@@ -56,6 +57,12 @@ def _lv2_count() -> str:
 
     plugins = LV2Host.get().list_plugins()
     return f"{sum(p.supported for p in plugins)} utilizáveis de {len(plugins)}"
+
+
+def _midi_inputs() -> str:
+    from openpedalboard.audio.midi_input import MidiInput
+
+    return ", ".join(MidiInput().ports()) or "nenhuma"
 
 
 def _devices() -> str:

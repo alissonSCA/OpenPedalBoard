@@ -57,6 +57,8 @@ It also works for **bass, acoustic guitar, voice and keys**.
   while you tune (*Mudo ao afinar* option). Detects from B0 (5-string bass) up to
   ~1.5 kHz, so it works for guitar, bass, acoustic guitar, voice and keys.
   To try it without a guitar: `openpedalboard --tune` (or `--tune file.wav`).
+- **MIDI foot controller** (`Áudio → Pedal MIDI…`, *Audio → MIDI pedal*, `Ctrl+M`): switch
+  presets and turn pedals on and off with your foot. See [MIDI foot controller](#midi-foot-controller).
 - Input/output meters, input gain, master volume, latency, CPU usage and xruns.
 
 ## Installation
@@ -279,6 +281,37 @@ openpedalboard --render robot.wav --input my-voice.wav --preset robo  # try it w
 To change the voice presets, edit the table in `tools/gerar_presets_voz.py` and run
 `python tools/gerar_presets_voz.py`.
 
+### MIDI foot controller
+
+1. Plug the controller in and open **Áudio → Pedal MIDI…** (`Ctrl+M`). Pick it under
+   *Entrada MIDI* (MIDI input).
+2. Step on a switch: it shows up in the list. Choose what it does: next/previous preset,
+   open a given preset, turn a pedal on/off, or open/close the tuner.
+   **Holding** a switch, **double-pressing** it and pressing **two switches together** are
+   learned the same way, each with its own action.
+3. Click **Salvar** (*save*). The choices are kept in `midi.json` in the app's data folder.
+
+Shortcut: right-click a pedal → **Controlar com pedal MIDI…** and step on the switch.
+
+- Works with any controller that sends *Control change*, *Program change* or notes. The best
+  setup is one *Control change* per switch, momentary: 127 when pressed, 0 when released. On
+  the M-VAVE Chocolate (listed as `SINCO`), that is the *Manufacturer control* mode.
+- A plain press acts at once, unless the same switch also has another gesture. Then the app
+  has to wait to tell them apart: until you release the switch (hold, 0.6 s), up to 0.4 s
+  (double press) or 0.12 s (two together).
+- *Program change* has no "release", so those switches cannot be held.
+- On the Chocolate, A+B and C+D are recognized by the device itself, which sends its own
+  commands (24 and 25). They show up in the list as one more switch.
+- "Delay" means the first Delay of whatever board is open, so a switch keeps working when
+  the preset changes.
+- Next/previous stays inside the current pack (section of the **Presets** menu).
+- If the board has unsaved changes, the first press only warns in the status bar; press
+  again within 4 seconds to switch without saving. Turning pedals on and off by foot does not
+  count as a change.
+- If the controller is unplugged, the app reconnects when it comes back.
+- MIDI uses [rtmidi2](https://github.com/gesellkammer/rtmidi2), installed with the app where
+  there is a ready-made package for it (Python 3.10 to 3.14; on Linux and Windows, 64-bit x86).
+
 ### Low latency on Linux
 
 With **PipeWire** (the default on current distros), run through the JACK wrapper and pick
@@ -348,11 +381,13 @@ src/openpedalboard/
 │   ├── registry.py       # pedal registry + PluginLoader (extension point)
 │   ├── preset.py         # save/open JSON presets (.opb.json)
 │   ├── preset_library.py # user presets folder: shipped packs, listing, search
+│   ├── midi.py           # MIDI: what each controller switch does (midi.json)
 │   ├── library.py        # app library (copies of imported NAM and IR files)
 │   └── profiles.py       # starting chains per instrument
 ├── audio/
 │   ├── devices.py        # device/host API listing (sounddevice/PortAudio)
-│   └── engine.py         # AudioEngine: duplex stream → chain → output
+│   ├── engine.py         # AudioEngine: duplex stream → chain → output
+│   └── midi_input.py     # system MIDI input (rtmidi2)
 ├── pedals/
 │   ├── base.py           # PedalboardPedal: base for Spotify pedalboard effects
 │   ├── builtin.py        # built-in pedals
@@ -370,6 +405,8 @@ src/openpedalboard/
     ├── pedal_widget.py   # how each pedal looks
     ├── knob.py           # hand-drawn knob
     ├── library_panel.py  # pedal library
+    ├── midi_controller.py # reads MIDI and reconnects the controller
+    ├── midi_dialog.py    # MIDI input selection and MIDI learn
     └── device_dialog.py  # input/output selection
 ```
 
@@ -416,15 +453,16 @@ pytest
 - [ ] LV2: native plugin UI and `worker`/`options`/`state` features
 - [x] Tuner
 - [ ] Looper
-- [ ] Preset banks and MIDI switching (foot controller)
+- [x] MIDI foot controller: switch presets, turn pedals on and off
+- [ ] Preset banks
 - [ ] Full stereo processing (stereo chorus/reverb for keys)
 - [x] NAM in C++ (via the neural-amp-modeler-lv2 plugin)
 - [ ] Flatpak / AppImage packages
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). The project uses Spotify pedalboard (GPLv3), PySide6 (LGPLv3)
-and sounddevice/PortAudio (MIT).
+[GPL-3.0-or-later](LICENSE). The project uses Spotify pedalboard (GPLv3), PySide6 (LGPLv3),
+sounddevice/PortAudio (MIT) and rtmidi2 (MIT).
 
 The logo and its variants (icon, horizontal, monochrome, dark and red backgrounds) are
 in [`docs/brand/`](docs/brand/).

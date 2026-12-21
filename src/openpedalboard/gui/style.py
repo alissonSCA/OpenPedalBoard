@@ -23,6 +23,9 @@ QListWidget::item { padding: 4px; }
 QListWidget::item:selected { background: #3a6ea5; }
 QTreeWidget::item { padding: 4px; }
 QTreeWidget::item:selected { background: #3a6ea5; }
+QTableWidget { background: #202326; border: 1px solid #3a3e44; gridline-color: #333; }
+QTableWidget::item:selected { background: #3a6ea5; }
+QHeaderView::section { background: #16181a; color: #9aa0a6; border: none; padding: 4px; }
 QScrollArea { border: none; }
 QProgressBar { background: #111; border: 1px solid #333; border-radius: 2px; }
 QProgressBar::chunk { background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
