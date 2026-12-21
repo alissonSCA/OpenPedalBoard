@@ -87,7 +87,9 @@ def parse(message: Sequence[int]) -> MidiEvent | None:
         return None
     value = message[2]
     if status == 0xB0:
-        return MidiEvent(MidiTrigger("cc", channel, number), value >= 64)
+        if 0 < value < 64:  # meio do curso de um pedal de expressão
+            return None
+        return MidiEvent(MidiTrigger("cc", channel, number), value > 0)
     if status in (0x80, 0x90):  # note on com velocidade 0 é note off
         return MidiEvent(MidiTrigger("note", channel, number), status == 0x90 and value > 0)
     return None
@@ -141,6 +143,7 @@ class GestureRecognizer:
 
     def __init__(self) -> None:
         self._pending: dict[MidiTrigger, _Press] = {}
+        self._momentary: set[MidiTrigger] = set()  # botões que já enviaram "pisou"
 
     def reset(self) -> None:
         self._pending.clear()
@@ -148,7 +151,12 @@ class GestureRecognizer:
     def feed(self, event: MidiEvent, now: float,
              wanted: Collection[MidiGesture] | None) -> list[MidiGesture]:
         trigger = event.trigger
-        if not event.pressed:
+        if event.pressed:
+            self._momentary.add(trigger)
+        # Alguns comandos chegam só com valor 0, sem o 127 antes: no M-VAVE Chocolate,
+        # A+B envia só "CC 24 = 0" e C+D só "CC 25 = 0". Cada um conta como uma pisada.
+        only_zero = trigger.kind == "cc" and trigger not in self._momentary
+        if not event.pressed and not only_zero:
             # marca antes de olhar o relógio: se o app travou um instante, uma
             # pisada curta não vira "segurar"
             if trigger in self._pending:
@@ -168,7 +176,7 @@ class GestureRecognizer:
                 del self._pending[other]
                 return [*done, chord]
         # program change não avisa quando o botão é solto
-        self._pending[trigger] = _Press(now, released=trigger.kind == "program")
+        self._pending[trigger] = _Press(now, only_zero or trigger.kind == "program")
         return done + self.tick(now, wanted)
 
     def tick(self, now: float, wanted: Collection[MidiGesture] | None) -> list[MidiGesture]:

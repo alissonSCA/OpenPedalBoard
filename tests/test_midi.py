@@ -40,7 +40,8 @@ def test_parse(message, trigger, pressed):
     assert (event.trigger, event.pressed) == (trigger, pressed)
 
 
-@pytest.mark.parametrize("message", [[], [0xF8], [0xE0, 0, 64], [0xF0, 1, 2, 0xF7], [0xB0, 20]])
+@pytest.mark.parametrize("message", [[], [0xF8], [0xE0, 0, 64], [0xF0, 1, 2, 0xF7], [0xB0, 20],
+                                     [0xB0, 11, 40]])
 def test_parse_ignores_other_messages(message):
     assert midi.parse(message) is None
 
@@ -91,6 +92,15 @@ def test_gestures(wanted, steps, expected):
 def test_program_change_is_never_held():
     button = MidiTrigger("program", 0, 5)
     assert _play(None, (0, button, True)) == [(400, MidiGesture(button))]
+
+
+def test_button_that_only_sends_zero():
+    # Chocolate, A+B: cada pisada é um único "CC 24, valor 0"
+    button = MidiTrigger("cc", 0, 24)
+    gesture = MidiGesture(button)
+    assert _play({gesture}, (0, button, False), (900, button, False)) == [
+        (0, gesture), (900, gesture)]
+    assert _play(None, (0, button, False)) == [(400, gesture)]
 
 
 def test_short_press_is_not_held_after_a_stall():

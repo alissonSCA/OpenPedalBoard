@@ -300,6 +300,8 @@ Shortcut: right-click a pedal → **Controlar com pedal MIDI…** and step on th
   has to wait to tell them apart: until you release the switch (hold, 0.6 s), up to 0.4 s
   (double press) or 0.12 s (two together).
 - *Program change* has no "release", so those switches cannot be held.
+- On the Chocolate, A+B and C+D are recognized by the device itself, which sends its own
+  commands (24 and 25). They show up in the list as one more switch.
 - "Delay" means the first Delay of whatever board is open, so a switch keeps working when
   the preset changes.
 - Next/previous stays inside the current pack (section of the **Presets** menu).
