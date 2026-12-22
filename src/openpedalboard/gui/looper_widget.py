@@ -181,6 +181,8 @@ class LooperDisplay(QWidget):
         p.setPen(QColor("#8a8f96"))
         p.setFont(QFont(family, 9))
         info = f"{v.bpm:.0f} BPM"
+        if v.state == lp.RECORDING and v.bars:
+            info += "  ·  fecha sozinho"
         if bank.filled:
             info += (f"  ·  {bank.seconds:.1f} s  ·  {bank.layers} "
                      f"camada{'s' if bank.layers != 1 else ''}")

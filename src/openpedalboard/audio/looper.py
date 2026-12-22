@@ -192,6 +192,7 @@ class Looper:
         self._state = STOPPED
         self._due: _Due | None = None
         self._after_close = PLAYING
+        self._closed_alone: int | None = None  # quando o último loop fechou sem o pé
         self._takes: list[_Take] = []
         self._voices: list[_Voice] = []
         self._recording: _Take | None = None  # a base ou a camada sendo gravada agora
@@ -293,6 +294,11 @@ class Looper:
         elif self._state == RECORDING:
             self._close(moment, PLAYING)
         elif self._state == PLAYING:
+            closed, self._closed_alone = self._closed_alone, None
+            if closed is not None and moment - closed < LATE_SECONDS * self.sample_rate:
+                # pisou para fechar, um instante depois de o loop fechar sozinho
+                self.notices.append("O loop já fechou sozinho. Pise de novo para gravar por cima.")
+                return
             if self._due is not None and self._due.kind == "overdub":
                 self._due = None  # desistiu de gravar por cima
                 return
@@ -498,6 +504,7 @@ class Looper:
         """Fecha a base. No modo guiado, no compasso mais próximo; no livre, na pisada."""
         take = self._recording
         self._after_close = then
+        self._closed_alone = None
         shortest = int(MIN_SECONDS * self.sample_rate)
         if self._quiet_take:
             end = min(self._free_end(take, moment), take.start + self._max_length)
@@ -715,6 +722,7 @@ class Looper:
             self._state = RECORDING
             self._counting = False
             self._due = _Due(take.end or take.start + self._max_length, "close")
+            self._closed_alone = self._due.at
             self._after_close = PLAYING
         elif due.kind == "close":
             self._recording.end = self._recording.end or due.at

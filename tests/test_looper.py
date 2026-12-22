@@ -265,6 +265,20 @@ def test_overdub_starts_with_the_bar(unit, offset, bar):
                                stage.song[origin + bar * BAR:][:5000], atol=1e-6)
 
 
+@pytest.mark.parametrize("offset", [-0.2, 0.0, 0.2])
+def test_press_to_close_a_loop_that_closes_alone(offset):
+    """Quem pisa por hábito no fim do loop não começa a gravar por cima sem querer."""
+    stage = Stage(tone(), bars=2, count_in=0, overdub_at=lp.BAR)
+    stage.press(1000)
+    stage.press(1000 + 2 * BAR + int(offset * SR))
+    stage.run(4 * BAR)
+    loop = stage.looper.current
+    assert loop.beats == 8 and len(loop.layers) == 1 and stage.state == lp.PLAYING
+    stage.press(1000 + 4 * BAR + SR // 10)  # daí em diante, A grava por cima
+    stage.run(5 * BAR)
+    assert stage.state == lp.OVERDUB
+
+
 def test_waiting_overdub_can_be_cancelled():
     for command in ("record", "undo"):
         stage = looping(tone(), overdub_at=lp.BAR)
