@@ -59,6 +59,8 @@ It also works for **bass, acoustic guitar, voice and keys**.
   To try it without a guitar: `openpedalboard --tune` (or `--tune file.wav`).
 - **MIDI foot controller** (`Áudio → Pedal MIDI…`, *Audio → MIDI pedal*, `Ctrl+M`): switch
   presets and turn pedals on and off with your foot. See [MIDI foot controller](#midi-foot-controller).
+- **Looper** with metronome, drum patterns and tap tempo (`Ctrl+K`): record a part, play over
+  it, stack layers. It keeps playing while you change presets. See [Looper](#looper).
 - Input/output meters, input gain, master volume, latency, CPU usage and xruns.
 
 ## Installation
@@ -312,6 +314,38 @@ Shortcut: right-click a pedal → **Controlar com pedal MIDI…** and step on th
 - MIDI uses [rtmidi2](https://github.com/gesellkammer/rtmidi2), installed with the app where
   there is a ready-made package for it (Python 3.10 to 3.14; on Linux and Windows, 64-bit x86).
 
+### Looper
+
+Open it with **↻ Looper** in the toolbar (`Ctrl+K`). It records the sound *after* the pedals,
+so you can record a clean part, switch to a lead preset and solo over it.
+
+![Looper](docs/looper.png)
+
+| Action | Keyboard | Chocolate |
+|---|---|---|
+| Record → play → overdub → play | `F6` | A |
+| Stop | `F7` | B |
+| Clear the loop (undo brings it back) | `Shift+F7` | hold B |
+| Undo the last layer | `F8` | C |
+| Tap tempo (stopped) / next recorded loop (playing) | `F9` | D |
+| Next bank, even if empty | `Ctrl+1` to `Ctrl+4` pick one | hold D |
+| Rhythm on/off | `F10` | |
+
+- **Guided mode** (*Guiado*, the default): choose tempo and number of bars, listen to the
+  count-in and play. The loop closes by itself. With *Com o pé*, you close it with your foot and
+  the app snaps to the bar; a press up to 0.3 s late still counts for the bar that just ended.
+- **Free mode** (*Livre*): no metronome. The loop starts and ends when you press. If the note came
+  slightly before your foot, the app uses the note. It then works out the tempo, so that drums
+  can join later.
+- **4 banks**, one playing at a time (verse, chorus...). Switching waits for the end of the bar.
+- **Rhythms**: metronome, rock, pop, ballad, blues shuffle, funk, metal and bossa nova,
+  synthesized by the app. They are never recorded into the loop.
+- **Opções** (*options*): count-in, when to stop, when to switch banks, export to WAV, and
+  **latency calibration**. Calibrate once per audio interface if overdubs sound late or early.
+- While the looper is open, a MIDI switch it uses stops doing its usual job; the others keep
+  theirs. Both sets are edited in **Áudio → Pedal MIDI…**, where a switch can also open the looper.
+- Loops last up to 5 minutes each and live in memory: they are lost when you close the app.
+
 ### Low latency on Linux
 
 With **PipeWire** (the default on current distros), run through the JACK wrapper and pick
@@ -387,6 +421,8 @@ src/openpedalboard/
 ├── audio/
 │   ├── devices.py        # device/host API listing (sounddevice/PortAudio)
 │   ├── engine.py         # AudioEngine: duplex stream → chain → output
+│   ├── looper.py         # Looper: recording, layers, banks, latency compensation
+│   ├── rhythm.py         # metronome, drum patterns and sounds, tap tempo
 │   └── midi_input.py     # system MIDI input (rtmidi2)
 ├── pedals/
 │   ├── base.py           # PedalboardPedal: base for Spotify pedalboard effects
@@ -405,13 +441,14 @@ src/openpedalboard/
     ├── pedal_widget.py   # how each pedal looks
     ├── knob.py           # hand-drawn knob
     ├── library_panel.py  # pedal library
+    ├── looper_widget.py  # looper bar and latency calibration
     ├── midi_controller.py # reads MIDI and reconnects the controller
     ├── midi_dialog.py    # MIDI input selection and MIDI learn
     └── device_dialog.py  # input/output selection
 ```
 
 Audio flow: `sounddevice.Stream` (callback) → selected channel → input gain →
-`PedalChain.process()` → master volume → clip to ±1 → every output channel.
+`PedalChain.process()` → `Looper.process()` → master volume → clip to ±1 → every output channel.
 The chain is processed in mono (or stereo, with stereo input).
 
 ### Writing a pedal
@@ -452,7 +489,8 @@ pytest
 - [x] Host **LV2** plugins (via `lilv`)
 - [ ] LV2: native plugin UI and `worker`/`options`/`state` features
 - [x] Tuner
-- [ ] Looper
+- [x] Looper with metronome, rhythms and tap tempo
+- [ ] Looper: drums from MusicXML, simultaneous tracks, saving loops
 - [x] MIDI foot controller: switch presets, turn pedals on and off
 - [ ] Preset banks
 - [ ] Full stereo processing (stereo chorus/reverb for keys)

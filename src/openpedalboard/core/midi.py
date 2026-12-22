@@ -29,6 +29,16 @@ PREVIOUS_PRESET = "previous_preset"
 OPEN_PRESET = "open_preset"      # alvo: caminho relativo à pasta de presets
 TOGGLE_PEDAL = "toggle_pedal"    # alvo: pedal_target()
 TOGGLE_TUNER = "toggle_tuner"
+TOGGLE_LOOPER = "toggle_looper"
+LOOP_RECORD = "loop_record"
+LOOP_STOP = "loop_stop"
+LOOP_UNDO = "loop_undo"
+LOOP_CLEAR = "loop_clear"
+LOOP_TAP_OR_NEXT = "loop_tap_or_next"
+LOOP_TAP = "loop_tap"
+LOOP_NEXT = "loop_next"
+LOOP_NEXT_BANK = "loop_next_bank"
+LOOP_RHYTHM = "loop_rhythm"
 
 ACTION_LABELS = {
     NEXT_PRESET: "Próximo preset",
@@ -36,6 +46,16 @@ ACTION_LABELS = {
     OPEN_PRESET: "Abrir um preset",
     TOGGLE_PEDAL: "Ligar/desligar um pedal",
     TOGGLE_TUNER: "Abrir/fechar o afinador",
+    TOGGLE_LOOPER: "Abrir/fechar o looper",
+    LOOP_RECORD: "Looper: gravar / tocar / overdub",
+    LOOP_STOP: "Looper: parar",
+    LOOP_UNDO: "Looper: desfazer a última camada",
+    LOOP_CLEAR: "Looper: apagar tudo",
+    LOOP_TAP_OR_NEXT: "Looper: tap tempo / próximo loop",
+    LOOP_TAP: "Looper: tap tempo",
+    LOOP_NEXT: "Looper: próximo loop gravado",
+    LOOP_NEXT_BANK: "Looper: banco seguinte",
+    LOOP_RHYTHM: "Looper: ligar/desligar o ritmo",
 }
 ACTIONS_WITH_TARGET = (OPEN_PRESET, TOGGLE_PEDAL)
 
@@ -131,6 +151,7 @@ class MidiGesture:
 class _Press:
     started: float
     released: bool
+    fired: bool = False  # a pisada simples já saiu; falta só saber se vai segurar
 
 
 class GestureRecognizer:
@@ -139,11 +160,17 @@ class GestureRecognizer:
     ``wanted`` são os gestos em uso (``None`` = todos, para aprender). Uma pisada
     simples só espera quando o mesmo botão também tem outro gesto; sem isso, sai
     na hora. Chame :meth:`tick` com frequência: é ele que percebe o tempo passar.
+
+    Os gestos em ``eager`` são pisadas simples que não esperam para saber se o botão vai
+    ficar seguro: saem na hora, e "segurar" vem depois, se for o caso. ``started`` guarda
+    quando cada botão foi pisado, para quem precisa do instante exato.
     """
 
     def __init__(self) -> None:
         self._pending: dict[MidiTrigger, _Press] = {}
         self._momentary: set[MidiTrigger] = set()  # botões que já enviaram "pisou"
+        self.eager: Collection[MidiGesture] = ()
+        self.started: dict[MidiTrigger, float] = {}
 
     def reset(self) -> None:
         self._pending.clear()
@@ -169,12 +196,14 @@ class GestureRecognizer:
             double = MidiGesture(trigger, DOUBLE)
             if previous.released and _wants(double, wanted):
                 return [*done, double]
-            done.append(MidiGesture(trigger))
+            if not previous.fired:
+                done.append(MidiGesture(trigger))
         for other, press in self._pending.items():
             chord = MidiGesture.chord(trigger, other)
             if now - press.started < CHORD_SECONDS and _wants(chord, wanted):
                 del self._pending[other]
                 return [*done, chord]
+        self.started[trigger] = now
         # program change não avisa quando o botão é solto
         self._pending[trigger] = _Press(now, only_zero or trigger.kind == "program")
         return done + self.tick(now, wanted)
@@ -185,13 +214,18 @@ class GestureRecognizer:
             elapsed = now - press.started
             hold = MidiGesture(trigger, HOLD)
             holding = not press.released and _wants(hold, wanted)
+            maybe_double = (elapsed < DOUBLE_SECONDS
+                            and _wants(MidiGesture(trigger, DOUBLE), wanted))
+            maybe_chord = elapsed < CHORD_SECONDS and _in_chord(trigger, wanted)
             if holding and elapsed >= HOLD_SECONDS:
                 done.append(hold)
-            elif (holding
-                  or (elapsed < DOUBLE_SECONDS and _wants(MidiGesture(trigger, DOUBLE), wanted))
-                  or (elapsed < CHORD_SECONDS and _in_chord(trigger, wanted))):
+            elif holding or maybe_double or maybe_chord:
+                if (not press.fired and not maybe_double and not maybe_chord
+                        and MidiGesture(trigger) in self.eager):
+                    done.append(MidiGesture(trigger))
+                    press.fired = True
                 continue
-            else:
+            elif not press.fired:
                 done.append(MidiGesture(trigger))
             del self._pending[trigger]
         return done
@@ -236,34 +270,75 @@ def _pedal_key(pedal: Pedal) -> str:
 
 
 # --- Configuração ------------------------------------------------------------
+def looper_defaults() -> dict[MidiGesture, MidiAction]:
+    """Botões A, B, C e D do M-VAVE Chocolate (CC 20 a 23) enquanto o looper está aberto."""
+    a, b, c, d = (MidiTrigger("cc", 0, number) for number in range(20, 24))
+    return {
+        MidiGesture(a): MidiAction(LOOP_RECORD),
+        MidiGesture(b): MidiAction(LOOP_STOP),
+        MidiGesture(b, HOLD): MidiAction(LOOP_CLEAR),
+        MidiGesture(c): MidiAction(LOOP_UNDO),
+        MidiGesture(d): MidiAction(LOOP_TAP_OR_NEXT),
+        MidiGesture(d, HOLD): MidiAction(LOOP_NEXT_BANK),
+    }
+
+
 @dataclass
 class MidiConfig:
+    """``looper`` são as ações que valem no lugar das normais com o looper aberto."""
+
     port: str = ""  # nome da entrada; vazio = MIDI desligado
     mappings: dict[MidiGesture, MidiAction] = field(default_factory=dict)
+    looper: dict[MidiGesture, MidiAction] = field(default_factory=looper_defaults)
+
+    def active(self, looper_open: bool) -> dict[MidiGesture, MidiAction]:
+        """As ações em vigor. Um botão usado pelo looper fica só com ele.
+
+        Assim, por exemplo, um "segurar A" de fora do looper não atrasa o A de gravar.
+        """
+        if not looper_open:
+            return self.mappings
+        taken = {t for g in self.looper for t in (g.trigger, g.partner)}
+        others = {g: a for g, a in self.mappings.items()
+                  if g.trigger not in taken and (g.partner is None or g.partner not in taken)}
+        return {**others, **self.looper}
 
     def to_dict(self) -> dict:
         return {
             "port": self.port,
-            "mappings": [
-                {**_trigger_dict(g.trigger), "gesture": g.how,
-                 **({"with": _trigger_dict(g.partner)} if g.partner else {}),
-                 "action": a.kind, "target": a.target}
-                for g, a in self.mappings.items()
-            ],
+            "mappings": _mappings_to_list(self.mappings),
+            "looper": _mappings_to_list(self.looper),
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> MidiConfig:
         config = cls(port=str(data.get("port") or ""))
-        for item in data.get("mappings", []):
-            try:
-                gesture = _gesture_from(item)
-                action = MidiAction(item["action"], str(item.get("target") or ""))
-            except (KeyError, TypeError, ValueError):
-                continue
-            if action.is_complete:
-                config.mappings[gesture] = action
+        config.mappings = _mappings_from_list(data.get("mappings", []))
+        if "looper" in data:  # arquivo de antes do looper: ficam os botões padrão
+            config.looper = _mappings_from_list(data["looper"])
         return config
+
+
+def _mappings_to_list(mappings: dict[MidiGesture, MidiAction]) -> list[dict]:
+    return [
+        {**_trigger_dict(g.trigger), "gesture": g.how,
+         **({"with": _trigger_dict(g.partner)} if g.partner else {}),
+         "action": a.kind, "target": a.target}
+        for g, a in mappings.items()
+    ]
+
+
+def _mappings_from_list(items: list) -> dict[MidiGesture, MidiAction]:
+    mappings = {}
+    for item in items:
+        try:
+            gesture = _gesture_from(item)
+            action = MidiAction(item["action"], str(item.get("target") or ""))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if action.is_complete:
+            mappings[gesture] = action
+    return mappings
 
 
 def _trigger_dict(trigger: MidiTrigger) -> dict:

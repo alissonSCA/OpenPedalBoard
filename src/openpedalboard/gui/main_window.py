@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from openpedalboard import __version__
 from openpedalboard.audio.engine import AudioEngine, AudioSettings
+from openpedalboard.audio.looper import BANKS, STOPPED
 from openpedalboard.core import library, midi, preset, preset_library
 from openpedalboard.core.chain import PedalChain
 from openpedalboard.core.preset_library import PresetEntry
@@ -34,6 +35,7 @@ from openpedalboard.gui.board_widget import BoardWidget
 from openpedalboard.gui.device_dialog import DeviceDialog
 from openpedalboard.gui.knob import Knob
 from openpedalboard.gui.library_panel import LibraryPanel
+from openpedalboard.gui.looper_widget import STATE_COLORS, CalibrationDialog, LooperBar
 from openpedalboard.gui.midi_controller import MidiController
 from openpedalboard.gui.midi_dialog import MidiDialog
 from openpedalboard.gui.tuner_widget import TunerPanel
@@ -42,6 +44,20 @@ log = logging.getLogger(__name__)
 
 #: Prazo para pisar de novo e trocar de preset descartando alterações não salvas
 MIDI_CONFIRM_SECONDS = 4.0
+
+
+#: Ações MIDI do looper -> comandos de :class:`openpedalboard.audio.looper.Looper`
+LOOP_COMMANDS = {
+    midi.LOOP_RECORD: "record",
+    midi.LOOP_STOP: "stop",
+    midi.LOOP_UNDO: "undo",
+    midi.LOOP_CLEAR: "clear",
+    midi.LOOP_TAP_OR_NEXT: "tap_or_next",
+    midi.LOOP_TAP: "tap",
+    midi.LOOP_NEXT: "next_loop",
+    midi.LOOP_NEXT_BANK: "next_bank",
+    midi.LOOP_RHYTHM: "rhythm",
+}
 
 
 def _db_to_gain(db: float) -> float:
@@ -108,7 +124,20 @@ class MainWindow(QMainWindow):
         splitter.addWidget(board_area)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([230, 970])
-        self.setCentralWidget(splitter)
+        self.looper_bar = LooperBar(self.engine.looper, self.qsettings)
+        self.looper_bar.commandRequested.connect(self.loop)
+        self.looper_bar.exportRequested.connect(self.export_loop)
+        self.looper_bar.calibrateRequested.connect(self.calibrate_latency)
+        self.looper_bar.closeRequested.connect(lambda: self.set_looper(False))
+        self.looper_bar.hide()
+        central = QWidget()
+        central_layout = QVBoxLayout(central)
+        central_layout.setContentsMargins(0, 0, 0, 0)
+        central_layout.setSpacing(0)
+        central_layout.addWidget(splitter, 1)
+        central_layout.addWidget(self.looper_bar)
+        self.setCentralWidget(central)
+        self._loop_ticks = 0
 
         try:  # 1ª execução (ou versão nova): copia os pacotes de presets do app
             preset_library.install_bundled_packs()
@@ -153,6 +182,29 @@ class MainWindow(QMainWindow):
         self.tuner_action.setCheckable(True)
         m_audio.addSeparator()
         self._action(m_audio, "&Pedal MIDI…", lambda: self.configure_midi(), "Ctrl+M")
+
+        m_looper = bar.addMenu("&Looper")
+        self.looper_action = self._action(m_looper, "&Mostrar o looper", self.toggle_looper,
+                                          "Ctrl+K")
+        self.looper_action.setCheckable(True)
+        m_looper.addSeparator()
+        for text, command, shortcut in (
+            ("&Gravar / tocar / gravar por cima", "record", "F6"),
+            ("&Parar", "stop", "F7"),
+            ("&Desfazer a última camada", "undo", "F8"),
+            ("&Tap tempo / próximo loop", "tap_or_next", "F9"),
+            ("&Ligar/desligar o ritmo", "rhythm", "F10"),
+            ("&Apagar o loop", "clear", "Shift+F7"),
+        ):
+            action = self._action(m_looper, text, lambda _=False, c=command: self.loop(c), shortcut)
+            action.setAutoRepeat(False)  # segurar a tecla não é pisar várias vezes
+        m_banks = m_looper.addMenu("&Banco")
+        for i in range(BANKS):
+            self._action(m_banks, f"Banco {i + 1}",
+                         lambda _=False, i=i: self.engine.looper.post("bank", i), f"Ctrl+{i + 1}")
+        m_looper.addSeparator()
+        self._action(m_looper, "&Exportar o loop em WAV…", self.export_loop)
+        self._action(m_looper, "&Calibrar a latência…", self.calibrate_latency)
 
         m_pedals = bar.addMenu("&Pedais")
         submenus = {}
@@ -247,6 +299,13 @@ class MainWindow(QMainWindow):
         self.tuner_button.setToolTip("Abre o afinador e silencia a saída (Ctrl+T)")
         self.tuner_button.clicked.connect(self.toggle_tuner)
         tb.addWidget(self.tuner_button)
+
+        self.looper_button = QPushButton("↻  Looper")
+        self.looper_button.setCheckable(True)
+        self.looper_button.setToolTip("Mostra ou esconde o looper (Ctrl+K). "
+                                      "Escondido, o loop continua tocando")
+        self.looper_button.clicked.connect(self.toggle_looper)
+        tb.addWidget(self.looper_button)
 
         tb.addWidget(QLabel("  Instrumento: "))
         self.profile_combo = QComboBox()
@@ -495,6 +554,71 @@ class MainWindow(QMainWindow):
         self.tuner_button.setChecked(on)
         self.tuner_button.setStyleSheet("background: #b8860b; color: #111;" if on else "")
 
+    # ------------------------------------------------------------ Looper
+    def toggle_looper(self) -> None:
+        self.set_looper(self.looper_bar.isHidden())
+
+    def set_looper(self, on: bool) -> None:
+        """Mostra ou esconde a barra. Não muda o que está tocando."""
+        self.looper_bar.setVisible(on)
+        self.midi.looper_open = on  # os botões do pedal MIDI passam a comandar o looper
+        self.looper_action.setChecked(on)
+        self.looper_button.setChecked(on)
+
+    def loop(self, command: str, at: float | None = None) -> None:
+        """Executa um comando do looper. ``at``: instante da pisada, em ``time.monotonic``."""
+        looper = self.engine.looper
+        if not looper.live and command in ("record", "rhythm"):
+            self.set_looper(True)
+            self.statusBar().showMessage("Ligue o áudio (F5) para usar o looper", 5000)
+            return
+        looper.post(command, at=at)
+        if command == "record":
+            self.set_looper(True)
+
+    def export_loop(self) -> None:
+        looper = self.engine.looper
+        if looper.current is None:
+            self.statusBar().showMessage("Este banco está vazio", 5000)
+            return
+        start = Path(self.qsettings.value("last_loop_dir", str(Path.home()))) / "loop.wav"
+        path, _ = QFileDialog.getSaveFileName(self, "Exportar o loop", str(start), "WAV (*.wav)")
+        if not path:
+            return
+        if not path.lower().endswith(".wav"):
+            path += ".wav"
+        try:
+            looper.export_wav(path)
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Erro ao exportar o loop", str(exc))
+            return
+        self.qsettings.setValue("last_loop_dir", str(Path(path).parent))
+        self.statusBar().showMessage(f"Loop gravado em {path}", 8000)
+
+    def calibrate_latency(self) -> None:
+        looper = self.engine.looper
+        if not looper.live:
+            self.statusBar().showMessage("Ligue o áudio (F5) para calibrar a latência", 5000)
+        elif looper.view().state != STOPPED:
+            self.statusBar().showMessage("Pare o loop para calibrar a latência", 5000)
+        elif CalibrationDialog(looper, self).exec():
+            self.looper_bar.save_settings()
+
+    def _refresh_looper(self) -> None:
+        looper = self.engine.looper
+        view = looper.view()
+        if not self.looper_bar.isHidden():
+            self.looper_bar.refresh(view)
+        color = "" if view.state == STOPPED else (
+            f"background: {STATE_COLORS[view.state].name()}; color: #111;")
+        if self.looper_button.styleSheet() != color:
+            self.looper_button.setStyleSheet(color)
+        while looper.notices:
+            self.statusBar().showMessage(looper.notices.popleft(), 5000)
+        self._loop_ticks += 1
+        if self._loop_ticks % 30 == 0:
+            looper.compact()
+
     # ------------------------------------------------------------ Pedal MIDI
     def configure_midi(self, pending: midi.MidiAction | None = None) -> None:
         dialog = MidiDialog(self.midi, self.chain, pending, self)
@@ -512,7 +636,7 @@ class MainWindow(QMainWindow):
         self.configure_midi(midi.MidiAction(midi.TOGGLE_PEDAL, target))
 
     def handle_midi(self, gesture: midi.MidiGesture) -> None:
-        action = self.midi.config.mappings.get(gesture)
+        action = self.midi.actions.get(gesture)
         # com uma janela aberta (salvar, configurar...) o pé não mexe no board
         if action is None or QApplication.activeModalWidget() is not None:
             return
@@ -520,6 +644,10 @@ class MainWindow(QMainWindow):
             self._midi_toggle_pedal(action.target)
         elif action.kind == midi.TOGGLE_TUNER:
             self.toggle_tuner()
+        elif action.kind == midi.TOGGLE_LOOPER:
+            self.toggle_looper()
+        elif action.kind in LOOP_COMMANDS:
+            self.loop(LOOP_COMMANDS[action.kind], self.midi.pressed_at(gesture))
         elif action.kind == midi.OPEN_PRESET:
             path = preset_library.presets_dir() / action.target
             if path.is_file():
@@ -635,6 +763,7 @@ class MainWindow(QMainWindow):
         self._update_status()
 
     def _refresh_meters(self) -> None:
+        self._refresh_looper()
         self.in_meter.setValue(_peak_to_meter(self.engine.input_peak))
         self.out_meter.setValue(_peak_to_meter(self.engine.output_peak))
         if not self.engine.running:
@@ -667,6 +796,17 @@ class MainWindow(QMainWindow):
         if not self._confirm_discard():
             event.ignore()
             return
+        if self.engine.looper.has_loops:
+            answer = QMessageBox.question(
+                self, "Loops gravados",
+                "Os loops gravados são perdidos ao sair. Para guardar, use Exportar o loop em "
+                "WAV.\n\nSair mesmo assim?",
+                QMessageBox.StandardButton.Close | QMessageBox.StandardButton.Cancel,
+            )
+            if answer != QMessageBox.StandardButton.Close:
+                event.ignore()
+                return
+        self.looper_bar.save_settings()
         self.engine.stop()
         self.midi.close()
         event.accept()

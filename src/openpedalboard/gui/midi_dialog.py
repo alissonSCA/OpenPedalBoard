@@ -24,6 +24,7 @@ from openpedalboard.core.midi import (
     ACTION_LABELS,
     ACTIONS_WITH_TARGET,
     OPEN_PRESET,
+    TOGGLE_LOOPER,
     TOGGLE_PEDAL,
     MidiAction,
     MidiConfig,
@@ -37,7 +38,7 @@ from openpedalboard.gui.midi_controller import SCAN_INTERVAL_MS, MidiController
 #: Nomes de controladores de pé conhecidos, sugeridos quando nada foi escolhido ainda
 KNOWN_CONTROLLERS = ("sinco",)  # M-VAVE Chocolate
 
-COL_BUTTON, COL_ACTION, COL_TARGET, COL_REMOVE = range(4)
+COL_BUTTON, COL_ACTION, COL_TARGET, COL_LOOPER, COL_REMOVE = range(5)
 
 
 def pedal_choices(pedals: Iterable[Pedal]) -> list[tuple[str, str]]:
@@ -68,7 +69,7 @@ class MidiDialog(QDialog):
                  pending: MidiAction | None = None, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Pedal MIDI")
-        self.resize(820, 460)
+        self.resize(1040, 520)
         self.controller = controller
         self.pending = pending
         self._original_port = controller.port
@@ -87,8 +88,9 @@ class MidiDialog(QDialog):
         self.hint.setWordWrap(True)
         self.hint.setStyleSheet("font-size: 12pt; font-weight: bold;")
 
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Botão", "O que faz", "Qual", ""])
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(
+            ["Botão", "O que faz", "Qual", "Com o looper aberto", ""])
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(36)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -98,6 +100,7 @@ class MidiDialog(QDialog):
         header.setSectionResizeMode(COL_BUTTON, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(COL_ACTION, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(COL_TARGET, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(COL_LOOPER, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(COL_REMOVE, QHeaderView.ResizeMode.ResizeToContents)
 
         buttons = QDialogButtonBox(
@@ -114,10 +117,20 @@ class MidiDialog(QDialog):
         layout.addLayout(form)
         layout.addWidget(self.hint)
         layout.addWidget(self.table, 1)
+        note = QLabel("Com o looper aberto, um botão que ele usa deixa de fazer as outras coisas. "
+                      "Os outros botões continuam iguais.")
+        note.setWordWrap(True)
+        note.setStyleSheet("color: #8a8f96;")
+        layout.addWidget(note)
         layout.addWidget(buttons)
 
         for gesture, action in controller.config.mappings.items():
             self._add_row(gesture, action)
+        for gesture, action in controller.config.looper.items():
+            row = (self._gestures.index(gesture) if gesture in self._gestures
+                   else self._add_row(gesture))
+            looper = self.table.cellWidget(row, COL_LOOPER)
+            looper.setCurrentIndex(looper.findData(action.kind))
         self._refresh_ports()
         self._suggest_port()
         self._update_hint()
@@ -205,11 +218,18 @@ class MidiDialog(QDialog):
             kind.addItem(label, value)
         target = QComboBox()
         target.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        looper = QComboBox()
+        looper.addItem("—", "")
+        for value, label in ACTION_LABELS.items():
+            if value not in ACTIONS_WITH_TARGET:
+                looper.addItem(label.removeprefix("Looper: ").capitalize()
+                               if value != TOGGLE_LOOPER else label, value)
         remove = QPushButton("✕")
         remove.setToolTip("Esquecer este botão")
         remove.setAutoDefault(False)
         self.table.setCellWidget(row, COL_ACTION, kind)
         self.table.setCellWidget(row, COL_TARGET, target)
+        self.table.setCellWidget(row, COL_LOOPER, looper)
         self.table.setCellWidget(row, COL_REMOVE, remove)
 
         kind.currentIndexChanged.connect(lambda _: self._fill_targets(kind, target))
@@ -242,7 +262,7 @@ class MidiDialog(QDialog):
 
     # --- Resultado -----------------------------------------------------------
     def result_config(self) -> MidiConfig:
-        config = MidiConfig(port=self.controller.port)
+        config = MidiConfig(port=self.controller.port, looper={})
         for row, gesture in enumerate(self._gestures):
             action = MidiAction(
                 self.table.cellWidget(row, COL_ACTION).currentData(),
@@ -250,6 +270,9 @@ class MidiDialog(QDialog):
             )
             if action.is_complete:
                 config.mappings[gesture] = action
+            looper = MidiAction(self.table.cellWidget(row, COL_LOOPER).currentData())
+            if looper.is_complete:
+                config.looper[gesture] = looper
         return config
 
     def done(self, result: int) -> None:

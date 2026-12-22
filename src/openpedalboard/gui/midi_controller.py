@@ -26,6 +26,7 @@ class MidiController(QObject):
         self.port = ""
         self.connected = False
         self.error = ""
+        self.looper_open = False  # com o looper aberto, alguns botões mudam de função
         self._learning = False
         self._gestures = midi.GestureRecognizer()
         self._input: MidiInput | None = None  # criada só quando o MIDI é usado
@@ -57,6 +58,16 @@ class MidiController(QObject):
         """Aprendendo, reconhece todos os gestos, e não só os que já têm ação."""
         self._learning = on
         self._gestures.reset()
+
+    @property
+    def actions(self) -> dict[midi.MidiGesture, midi.MidiAction]:
+        """O que cada gesto faz agora."""
+        return self.config.active(self.looper_open)
+
+    def pressed_at(self, gesture: midi.MidiGesture) -> float:
+        """Quando o botão foi pisado (``time.monotonic``), mesmo que o gesto só saia depois."""
+        now = time.monotonic()
+        return now if gesture.how == midi.HOLD else self._gestures.started.get(gesture.trigger, now)
 
     def close(self) -> None:
         self._read_timer.stop()
@@ -90,6 +101,14 @@ class MidiController(QObject):
             self.statusChanged.emit()
 
     def _read(self) -> None:
+        # Parar não espera para saber se o botão vai ficar seguro para apagar tudo: a
+        # segunda ação já inclui a primeira.
+        actions = {} if self._learning else self.actions
+        self._gestures.eager = [
+            g for g, a in actions.items() if g.how == midi.PRESS and a.kind == midi.LOOP_STOP
+            and actions.get(midi.MidiGesture(g.trigger, midi.HOLD)) == midi.MidiAction(
+                midi.LOOP_CLEAR)
+        ]
         for message in self._input.read():
             event = midi.parse(message)
             if event is not None:
@@ -97,7 +116,7 @@ class MidiController(QObject):
         self._emit(self._gestures.tick(time.monotonic(), self._wanted()))
 
     def _wanted(self):
-        return None if self._learning else self.config.mappings
+        return None if self._learning else self.actions
 
     def _emit(self, gestures: list[midi.MidiGesture]) -> None:
         for gesture in gestures:
