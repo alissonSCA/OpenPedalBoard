@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from openpedalboard.audio.looper import Looper
 from openpedalboard.audio.tuner import Tuner
 from openpedalboard.core.chain import PedalChain
 
@@ -46,6 +47,8 @@ class AudioEngine:
         self.tuner = Tuner(self.settings.sample_rate)
         self.tuner_active = False
         self.tuner_mute = True
+        # Depois dos pedais: grava o som com efeitos e não muda ao trocar de preset.
+        self.looper = Looper(self.settings.sample_rate)
         self.input_peak = 0.0
         self.output_peak = 0.0
         self.xruns = 0
@@ -83,6 +86,12 @@ class AudioEngine:
             latency=s.latency,
             callback=self._callback,
         )
+        self.looper.prepare(s.sample_rate, 2 if s.stereo_input else 1)
+        latency = self.stream.latency
+        if not isinstance(latency, (tuple, list)):
+            latency = (latency / 2, latency / 2)
+        self.looper.set_latency(*latency)
+        self.looper.live = True
         self.stream.start()
         self.last_error = None
         log.info("Áudio iniciado: %s", s)
@@ -94,6 +103,7 @@ class AudioEngine:
                 self.stream.close()
             finally:
                 self.stream = None
+                self.looper.halt()
 
     # ------------------------------------------------------------------
     def process_block(self, indata: np.ndarray, out_channels: int) -> np.ndarray:
@@ -111,20 +121,22 @@ class AudioEngine:
         tuning = self.tuner_active
         if tuning:
             self.tuner.feed(x[0])
+        frames = indata.shape[0]
         if self.muted or (tuning and self.tuner_mute):
             y = np.zeros_like(x)
         else:
-            y = self.chain.process(x)
-            y = np.nan_to_num(y, copy=False) * self.master_gain
+            y = np.nan_to_num(self.chain.process(x), copy=False)
+            if y.shape[-1] < frames:  # alguns plugins com latência devolvem menos amostras
+                y = np.pad(y, ((0, 0), (frames - y.shape[-1], 0)))
+        # o loop continua soando enquanto se afina
+        y = self.looper.process(y[:, -frames:])
+        y *= 0.0 if self.muted else self.master_gain
         np.clip(y, -1.0, 1.0, out=y)
         self.output_peak = max(self.output_peak * 0.9, float(np.max(np.abs(y))) if y.size else 0.0)
 
-        frames = indata.shape[0]
-        if y.shape[-1] < frames:  # alguns plugins com latência devolvem menos amostras
-            y = np.pad(y, ((0, 0), (frames - y.shape[-1], 0)))
         out = np.empty((frames, out_channels), dtype=np.float32)
         for c in range(out_channels):
-            out[:, c] = y[c % y.shape[0], -frames:]
+            out[:, c] = y[c % y.shape[0]]
         return out
 
     def _callback(self, indata, outdata, frames, time, status) -> None:  # noqa: ARG002

@@ -10,13 +10,15 @@ QMenuBar::item:selected, QMenu::item:selected { background: #3a6ea5; }
 QMenu { background: #22252a; border: 1px solid #333; }
 QToolBar { background: #16181a; border: none; spacing: 8px; padding: 4px; }
 QStatusBar { background: #16181a; color: #9aa0a6; }
-QComboBox, QSpinBox, QLineEdit {
+QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit {
     background: #2a2d32; border: 1px solid #3a3e44; border-radius: 4px; padding: 3px 6px;
 }
-QPushButton {
+QPushButton, QToolButton {
     background: #2f3338; border: 1px solid #454a51; border-radius: 4px; padding: 5px 12px;
 }
-QPushButton:hover { background: #3a3f45; }
+QToolButton::menu-indicator { image: none; }
+QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: #7a7f86; }
+QPushButton:hover, QToolButton:hover { background: #3a3f45; }
 QPushButton:checked { background: #3a6ea5; }
 QTreeWidget, QListWidget { background: #202326; border: none; color: #e6e6e6; }
 QListWidget::item { padding: 4px; }

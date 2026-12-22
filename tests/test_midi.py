@@ -116,6 +116,37 @@ def test_config_from_before_gestures():
     assert MidiConfig.from_dict(old).mappings == {A: MidiAction(midi.NEXT_PRESET)}
 
 
+def test_eager_press_comes_before_the_hold():
+    recognizer, wanted = GestureRecognizer(), {A, A_HOLD}
+    recognizer.eager = [A]
+    assert recognizer.feed(MidiEvent(BUTTON_A, True), 0.0, wanted) == [A]
+    assert recognizer.tick(0.3, wanted) == []
+    assert recognizer.tick(0.7, wanted) == [A_HOLD]
+    assert recognizer.feed(MidiEvent(BUTTON_A, False), 0.9, wanted) == []
+    # pisada curta: sai uma vez só
+    assert recognizer.feed(MidiEvent(BUTTON_A, True), 2.0, wanted) == [A]
+    assert recognizer.feed(MidiEvent(BUTTON_A, False), 2.1, wanted) == []
+    assert recognizer.started[BUTTON_A] == 2.0
+    # duas pisadas em que o "soltou" da primeira se perdeu
+    assert recognizer.feed(MidiEvent(BUTTON_A, True), 3.0, wanted) == [A]
+    assert recognizer.feed(MidiEvent(BUTTON_A, True), 3.2, wanted) == [A]
+
+
+def test_looper_takes_over_its_buttons_only():
+    chord = MidiGesture(MidiTrigger("cc", 0, 25))
+    config = MidiConfig(SINCO, {A: MidiAction(midi.NEXT_PRESET), A_HOLD: MidiAction("toggle_tuner"),
+                                chord: MidiAction(midi.TOGGLE_LOOPER)})
+    assert config.active(False) is config.mappings
+    active = config.active(True)
+    assert active[A] == MidiAction(midi.LOOP_RECORD) and A_HOLD not in active
+    assert active[chord] == MidiAction(midi.TOGGLE_LOOPER)
+    # arquivo de antes do looper: botões padrão; quem apagou todos continua sem
+    data = config.to_dict()
+    assert MidiConfig.from_dict({**data, "looper": []}).looper == {}
+    del data["looper"]
+    assert MidiConfig.from_dict(data) == config
+
+
 def test_config_roundtrip_and_bad_files():
     assert midi.load_config() == MidiConfig()
     config = MidiConfig(SINCO, {A: MidiAction(midi.NEXT_PRESET),
@@ -298,12 +329,79 @@ def test_window_toggles_pedal_and_tuner(window, rtmidi):
     assert "não tem" in window.statusBar().currentMessage()
 
 
+def test_window_drives_the_looper(window, rtmidi, monkeypatch):
+    import numpy as np
+
+    clock = [100.0]
+    monkeypatch.setattr("openpedalboard.gui.midi_controller.time.monotonic", lambda: clock[0])
+    looper = window.engine.looper
+    looper.clock = lambda: clock[0]
+    looper.settings = type(looper.settings)(mode="free")
+
+    def play(seconds):
+        for _ in range(int(seconds * 100)):
+            clock[0] += 0.01
+            looper.process(np.full((1, 480), 0.1, np.float32))
+            window.midi._read()
+        window._refresh_meters()
+
+    window.midi.set_port(SINCO)
+    window.midi.config.mappings = {A: MidiAction(midi.TOGGLE_LOOPER)}
+    _step(window, rtmidi, PRESS_A, RELEASE_A)  # abre; daí em diante, A grava
+    assert not window.looper_bar.isHidden()
+    _step(window, rtmidi, PRESS_A, RELEASE_A)
+    assert "Ligue o áudio" in window.statusBar().currentMessage()
+
+    looper.live = True
+    _step(window, rtmidi, PRESS_A, RELEASE_A)
+    play(1)
+    assert looper.view().state == "recording"
+    _step(window, rtmidi, PRESS_A, RELEASE_A)
+    play(1)
+    assert looper.view().state == "playing" and looper.current.length == pytest.approx(48000, 1e-2)
+    window._load_preset_file(_write_preset("x.opb.json", "delay"), quiet=True)
+    window.set_looper(False)
+    play(0.1)
+    assert looper.view().state == "playing" and window.looper_button.styleSheet()
+
+    window.set_looper(True)
+    _step(window, rtmidi, PRESS_B)  # para na hora e, segurando, apaga
+    play(0.1)
+    assert looper.view().state == "stopped" and looper.current is not None
+    play(0.8)
+    assert looper.current is None
+    _step(window, rtmidi, RELEASE_B)
+    window.engine.looper.halt()
+
+
+def test_looper_settings_are_kept(window, tmp_path):
+    from PySide6.QtCore import QSettings
+
+    from openpedalboard.audio.looper import Looper
+    from openpedalboard.gui.looper_widget import LooperBar
+
+    store = QSettings(str(tmp_path / "opb.ini"), QSettings.Format.IniFormat)
+    bar = LooperBar(Looper(), store)
+    bar.bpm.setValue(87)
+    bar._set("bars", 8)
+    bar.pattern.setCurrentIndex(bar.pattern.findData("blues"))
+    bar._choose_pattern()
+    bar.save_settings()
+    store.sync()
+    again = LooperBar(Looper(), QSettings(str(tmp_path / "opb.ini"), QSettings.Format.IniFormat))
+    assert again.looper.settings == bar.looper.settings and again.bars.currentData() == 8
+    assert again.looper.settings.bpm == 87
+    store.setValue("looper/bpm", "xyz")
+    assert LooperBar(Looper(), store).looper.settings.bpm == 100
+
+
 def test_learn_dialog(window, rtmidi, monkeypatch):
     from openpedalboard.gui.midi_dialog import MidiDialog
 
     window.chain.clear()
     pedal = window.chain.add(registry.create("delay"))
     pending = MidiAction(midi.TOGGLE_PEDAL, midi.pedal_target(pedal, window.chain))
+    window.midi.config.looper = {B: MidiAction(midi.LOOP_STOP)}
     dialog = MidiDialog(window.midi, window.chain, pending)
     assert window.midi.port == SINCO and window.midi.connected  # sugeriu o Chocolate
     clock = [100.0]
@@ -313,10 +411,12 @@ def test_learn_dialog(window, rtmidi, monkeypatch):
         clock[0] += 1
         _step(window, rtmidi)
     assert dialog.table.rowCount() == 2
-    # B ficou sem ação: não entra na configuração
-    assert dialog.result_config() == MidiConfig(SINCO, {A: pending})
+    # B ficou sem ação fora do looper: só entra na configuração dele
+    looper = {B: MidiAction(midi.LOOP_STOP)}
+    assert dialog.result_config() == MidiConfig(SINCO, {A: pending}, looper)
 
-    kind = dialog.table.cellWidget(1, 1)
+    row_b = dialog._gestures.index(B)
+    kind = dialog.table.cellWidget(row_b, 1)
     kind.setCurrentIndex(kind.findData(midi.NEXT_PRESET))
     assert dialog.result_config().mappings[B] == MidiAction(midi.NEXT_PRESET)
     dialog._remove(A)
