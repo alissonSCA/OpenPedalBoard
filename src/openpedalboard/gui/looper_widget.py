@@ -129,6 +129,8 @@ class LooperDisplay(QWidget):
             return f"Banco {v.next_bank + 1} em seguida"
         if v.pending == "stop":
             return "Parando no fim…"
+        if v.pending == "overdub":
+            return "Grava por cima em seguida"
         if v.state == lp.COUNT_IN:
             return "Prepare-se"
         if v.state == lp.CALIBRATING:
@@ -138,7 +140,8 @@ class LooperDisplay(QWidget):
         if v.state == lp.RECORDING and not v.bars:
             return f"{v.seconds:.1f} s"
         if v.state == lp.STOPPED:
-            return f"{v.bars} compasso{'s' if v.bars != 1 else ''}"
+            return (f"{v.bars} compasso{'s' if v.bars != 1 else ''} "
+                    f"({v.bars * v.beats_per_bar} tempos)")
         return f"Compasso {min(v.bar, max(1, v.bars))} de {v.bars}"
 
     def paintEvent(self, event):  # noqa: ARG002
@@ -278,7 +281,10 @@ class LooperBar(QWidget):
                              "Livre: sem metrônomo; você abre e fecha com o pé.")
         self.bars = self._combo([(str(n), n) for n in (1, 2, 4, 8, 12, 16)] + [("Com o pé", 0)],
                                 s.bars)
-        self.bars.setToolTip("Quantos compassos gravar. O loop fecha sozinho.")
+        self.bars.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self._label_bars(s.beats_per_bar)
+        self.bars.setToolTip("Quantos compassos gravar. O loop fecha sozinho.\n"
+                             "Em 4/4, cada compasso tem 4 tempos (4 cliques).")
         self.bpm = QDoubleSpinBox()
         self.bpm.setRange(MIN_BPM, MAX_BPM)
         self.bpm.setDecimals(0)
@@ -351,6 +357,9 @@ class LooperBar(QWidget):
         menu = QMenu(self)
         self._choice(menu, "Contagem antes de gravar", "count_in",
                      [("Sem contagem", 0), ("1 compasso", 1), ("2 compassos", 2)])
+        self._choice(menu, "Começar a gravar por cima", "overdub_at",
+                     [("Na hora", lp.NOW), ("No início do compasso", lp.BAR),
+                      ("No início do loop", lp.LOOP)])
         self._choice(menu, "Parar", "stop_at",
                      [("Na hora", lp.NOW), ("No fim do compasso", lp.BAR),
                       ("No fim do loop", lp.LOOP)])
@@ -416,10 +425,13 @@ class LooperBar(QWidget):
         blink = self._ticks // 8 % 2 == 1
         self.display.set_view(v, blink)
         filled = v.banks[v.bank].filled
-        self.record.set_look(
-            {lp.STOPPED: "Tocar" if filled else "Gravar", lp.COUNT_IN: "Cancelar",
-             lp.RECORDING: "Fechar loop", lp.PLAYING: "Gravar por cima",
-             lp.OVERDUB: "Parar de gravar"}.get(v.state, "Gravar"), STATE_COLORS[v.state])
+        label = {lp.STOPPED: "Tocar" if filled else "Gravar", lp.COUNT_IN: "Cancelar",
+                 lp.RECORDING: "Fechar loop", lp.PLAYING: "Gravar por cima",
+                 lp.OVERDUB: "Parar de gravar"}.get(v.state, "Gravar")
+        led = STATE_COLORS[v.state]
+        if v.pending == "overdub":
+            label, led = "Cancelar", AMBER if blink else led
+        self.record.set_look(label, led)
         self.stop.set_look("Parar", AMBER if v.pending == "stop" and blink else DIM)
         self.undo.set_look("Recuperar" if v.state == lp.STOPPED and not filled and v.can_undo
                            else "Desfazer", BLUE if v.can_undo else DIM)
@@ -447,10 +459,19 @@ class LooperBar(QWidget):
             self.bpm.setValue(v.bpm)
             self.bpm.blockSignals(False)
         self.meter.setCurrentIndex(self.meter.findData(v.beats_per_bar))
+        self._label_bars(v.beats_per_bar)
         self.rhythm.setChecked(v.rhythm_on)
         self.rhythm.setText("■" if v.rhythm_on else "▶")
         self.export_action.setEnabled(filled)
         self.clear_action.setEnabled(filled)
+
+    def _label_bars(self, beats_per_bar: int) -> None:
+        """Mostra também os tempos: "2 (8 tempos)"."""
+        for i in range(self.bars.count()):
+            bars = self.bars.itemData(i)
+            text = f"{bars} ({bars * beats_per_bar} tempos)" if bars else "Com o pé"
+            if self.bars.itemText(i) != text:
+                self.bars.setItemText(i, text)
 
     def sizeHint(self) -> QSize:
         return QSize(super().sizeHint().width(), 146)

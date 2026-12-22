@@ -337,6 +337,9 @@ so you can record a clean part, switch to a lead preset and solo over it.
 - **Free mode** (*Livre*): no metronome. The loop starts and ends when you press. If the note came
   slightly before your foot, the app uses the note. It then works out the tempo, so that drums
   can join later.
+- **Overdubs start with the bar**: press at any point and recording waits for the next one (a
+  slightly late press still counts). *Opções* also has "right away" and "start of the loop".
+  Overdubs end when you press.
 - **4 banks**, one playing at a time (verse, chorus...). Switching waits for the end of the bar.
 - **Rhythms**: metronome, rock, pop, ballad, blues shuffle, funk, metal and bossa nova,
   synthesized by the app. They are never recorded into the loop.

@@ -52,6 +52,7 @@ ONSET_SECONDS = 0.15     # modo livre: procura a nota até este tempo antes da p
 SEAM_SECONDS = 0.010     # fusão na emenda do loop
 PUNCH_SECONDS = 0.005    # entrada e saída suaves do overdub
 FADE_SECONDS = 0.015     # ao parar
+EARLY_SECONDS = 0.030    # overdub no compasso: guarda a nota tocada um pouco antes do tempo
 
 # --- Estados -----------------------------------------------------------------
 STOPPED = "stopped"
@@ -75,6 +76,7 @@ class LooperSettings:
     count_in: int = 1          # compassos de contagem
     stop_at: str = NOW         # NOW, BAR ou LOOP
     switch_at: str = BAR       # BAR ou LOOP
+    overdub_at: str = BAR      # NOW, BAR ou LOOP
     pattern: str = METRONOME
     loop_gain: float = 1.0
     rhythm_gain: float = 0.7
@@ -135,7 +137,7 @@ class _Due:
     """O que está marcado para acontecer em ``at``."""
 
     at: int
-    kind: str                  # "record", "close", "stop" ou "bank"
+    kind: str                  # "record", "close", "stop", "bank" ou "overdub"
     bank: int = 0
 
 
@@ -291,9 +293,12 @@ class Looper:
         elif self._state == RECORDING:
             self._close(moment, PLAYING)
         elif self._state == PLAYING:
+            if self._due is not None and self._due.kind == "overdub":
+                self._due = None  # desistiu de gravar por cima
+                return
             if self._due is not None and self._due.kind == "stop":
                 self._due = None  # desistiu de parar
-            self._start_overdub(moment)
+            self._ask_overdub(moment)
         elif self._state == OVERDUB:
             self._end_overdub(moment)
 
@@ -318,6 +323,8 @@ class Looper:
         bank, loop = self._banks[self._bank], self.current
         if self._state in (COUNT_IN, RECORDING):
             self._cancel_base()
+        elif self._due is not None and self._due.kind == "overdub":
+            self._due = None
         elif loop is None:
             if bank.trash is not None and self._state == STOPPED:
                 bank.loop, bank.trash = bank.trash, None
@@ -620,6 +627,24 @@ class Looper:
         self._grid_bar = self._beats_per_bar
 
     # ------------------------------------------------------- Overdub
+    def _ask_overdub(self, moment: int) -> None:
+        """Começa a gravar por cima na hora, ou no início do compasso (ou do loop)."""
+        unit, loop = self.settings.overdub_at, self.current
+        if unit == NOW or self._due is not None:  # com uma troca de banco marcada, não espera
+            self._start_overdub(moment)
+            return
+        size = loop.length if unit == LOOP else loop.beat_len * loop.beats_per_bar
+        passed = math.floor((moment - self._origin) / size)
+        late = moment - self._origin - passed * size
+        if late > min(LATE_SECONDS * self.sample_rate, loop.beat_len):
+            passed += 1
+        start = (self._origin + round(passed * size)
+                 - int(EARLY_SECONDS * self.sample_rate))
+        if start <= self._now:
+            self._start_overdub(start)  # o começo vem do histórico
+        else:
+            self._due = _Due(start, "overdub")
+
     def _start_overdub(self, moment: int) -> None:
         loop = self.current
         layer = np.zeros((self.channels, loop.length), np.float32)
@@ -696,6 +721,8 @@ class Looper:
             self._finish_base()
         elif due.kind == "stop":
             self._stop_playing()
+        elif due.kind == "overdub":
+            self._start_overdub(due.at)
         elif due.kind == "bank":
             if self._state == OVERDUB:
                 self._end_overdub(self._now)
@@ -862,6 +889,7 @@ class Looper:
             tempo_locked=loop is not None,
             rhythm_on=self._rhythm_on,
             can_undo=(state in (COUNT_IN, RECORDING)
+                      or (due is not None and due.kind == "overdub")
                       or (loop is not None and len(loop.layers) > 1)
                       or (loop is None and self._banks[self._bank].trash is not None)),
         )

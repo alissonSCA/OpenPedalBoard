@@ -23,6 +23,7 @@ class Stage:
         self.looper.set_latency(LAT_IN, LAT_OUT)
         self.looper.live = True
         self.looper.settings.bpm = 120.0
+        self.looper.settings.overdub_at = lp.NOW
         for key, value in settings.items():
             assert hasattr(self.looper.settings, key)
             setattr(self.looper.settings, key, value)
@@ -237,6 +238,50 @@ def test_overdub_lands_where_it_was_played_and_undo_removes_it():
     stage.press(9 * BAR, "undo")  # a base não sai com o desfazer
     stage.run(10 * BAR)
     assert len(loop.layers) == 1 and stage.looper.notices
+
+
+@pytest.mark.parametrize("unit, offset, bar", [
+    (lp.BAR, 0.8, 1),    # no meio do compasso: espera o próximo
+    (lp.BAR, -0.2, 0),   # pouco antes do tempo
+    (lp.BAR, 0.2, 0),    # pouco depois: vale o compasso que passou
+    (lp.LOOP, 0.8, 2),
+])
+def test_overdub_starts_with_the_bar(unit, offset, bar):
+    stage = looping(tone(level=0.1), bars=2, overdub_at=unit)
+    origin = stage.looper._origin + 4 * BAR
+    stage.press(origin + int(offset * SR))
+    stage.run(origin + int(offset * SR) + 2000)
+    if offset != 0.2:
+        assert stage.state == lp.PLAYING and stage.looper.view().pending == "overdub"
+    stage.run(origin + bar * BAR + BAR // 2)
+    assert stage.state == lp.OVERDUB
+    early = int(lp.EARLY_SECONDS * SR)
+    assert stage.looper._recording.start == origin + bar * BAR - early
+    stage.press(origin + bar * BAR + BAR * 3 // 4)
+    stage.run(origin + bar * BAR + BAR)
+    layer = stage.looper.current.layers[1][0]
+    at = bar % 2 * BAR
+    np.testing.assert_allclose(layer[at: at + 5000],
+                               stage.song[origin + bar * BAR:][:5000], atol=1e-6)
+
+
+def test_waiting_overdub_can_be_cancelled():
+    for command in ("record", "undo"):
+        stage = looping(tone(), overdub_at=lp.BAR)
+        start = stage.looper._origin + 2 * BAR + SR
+        stage.press(start)
+        stage.press(start + SR // 4, command)
+        stage.run(start + 2 * BAR)
+        assert stage.state == lp.PLAYING and len(stage.looper.current.layers) == 1
+
+
+@pytest.mark.parametrize("per_bar", range(2, 8))
+def test_bars_are_whole_bars_in_every_meter(per_bar):
+    stage = Stage(bars=2, count_in=0, beats_per_bar=per_bar)
+    stage.press(1000)
+    stage.run(1000 + per_bar * SR + SR)
+    loop = stage.looper.current
+    assert loop.beats == 2 * per_bar and loop.length == 2 * per_bar * SR // 2
 
 
 def test_long_overdub_stacks_in_one_layer():
